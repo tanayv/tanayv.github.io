@@ -1,6 +1,6 @@
 module.exports = {
   siteMetadata: {
-    title: 'Gatsby Default Starter',
+    title: 'Tanay Vardhan',
   },
   plugins: [
     'gatsby-plugin-react-helmet',
@@ -28,7 +28,7 @@ module.exports = {
     {
       resolve: `gatsby-source-filesystem`,
       options: {
-        path: `${__dirname}/src/posts`,
+        path: `${__dirname}/src/data`,
         name: "markdown-pages",
       },
     },
@@ -37,4 +37,5 @@ module.exports = {
     // To learn more, visit: https://gatsby.app/offline
     // 'gatsby-plugin-offline',
   ],
+  pathPrefix: "/",
 }
