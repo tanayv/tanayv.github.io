@@ -1,18 +1,19 @@
 import React from 'react'
-import { Link } from 'gatsby'
-
+import { graphql } from 'gatsby';
 import Layout from '../components/layout'
 
 import Bio from '../components/bio/bio';
+import CardGrid from '../components/card/card-grid';
+
 
 const IndexPage = ({data}) => {
   const {edges: posts} = data.allMarkdownRemark;
-
+  
   return(
   <Layout>
     <div>
       <Bio></Bio>
-      
+      <CardGrid posts={posts}></CardGrid>
     </div>
   </Layout>
   )
@@ -20,7 +21,11 @@ const IndexPage = ({data}) => {
 
 export const query = graphql`
   query IndexQuery {
-    allMarkdownRemark {
+    allMarkdownRemark
+    (
+      sort:{ fields: [frontmatter___index] }
+    )
+    {
       totalCount
       edges {
         node {
@@ -29,6 +34,8 @@ export const query = graphql`
             title
             date(formatString: "MMMM DD, YYYY")
             path
+            skillset
+            synopsis
           }
         }
       }

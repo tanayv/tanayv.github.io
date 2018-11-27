@@ -1,0 +1,68 @@
+
+.card-grid {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+.card {
+    background-color: #fff;
+    border-radius: 10px;
+    width: calc(50% - 10px);
+    -webkit-box-shadow: 0 2px 4px rgba(60,66,68,.05);
+    box-shadow: 0 2px 4px rgba(60,66,68,.05);
+    -webkit-transition: .3s ease-out all;
+    -webkit-transition: .3s ease-out all;
+    transition: .3s ease-out all;
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+    font-size: inherit;
+    margin-bottom: 20px;
+}
+  
+.card .thumbnail {
+    background-color: #c7c7c7;
+    width: 100%;
+    height: 200px;
+    position: relative;
+    z-index: 3;
+    background-size: cover;
+    background-position: center;
+}
+  
+.card:hover {
+    cursor: pointer;
+    -webkit-box-shadow: 0 50px 100px -30px rgba(60,66,68,.3);
+    box-shadow: 0 50px 100px -30px rgba(60,66,68,.3);
+}
+  
+.card .info-text {
+    padding: 20px;
+}
+  
+.card .info-text p {
+    margin: 0;
+}
+  
+.card .info-text p.skillset {
+    color: #949494;
+    letter-spacing: 0.07rem;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+}
+  
+.card .info-text p.heading {
+    font-size: 1.4rem;
+    font-weight: 400;
+    display: block;
+    margin: 5px 0;
+    color: #3b3b3b;
+}
+
+@media only screen and (max-width: 480px) {
+    .card {
+      width: 100%;
+    }
+  }

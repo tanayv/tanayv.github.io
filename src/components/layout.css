@@ -636,6 +636,14 @@ pre tt:after {
 
 .content {
   padding: 0;
-  width: 50%; 
+  width: 60%; 
   margin: 0 auto;
+}
+
+@media only screen and (max-width: 480px) {
+  .content {
+    padding: 0;
+    width: 90%; 
+    margin: 0 auto;
+  }
 }
