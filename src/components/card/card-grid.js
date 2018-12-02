@@ -8,8 +8,7 @@ class CardGrid extends Component {
         <div className="card-grid">
             {
                 this.props.posts.map((post, key) => {
-                    console.log(post);
-                    return (<Card key={key} heading={post.node.frontmatter.title} skillset={post.node.frontmatter.skillset} synopsis={post.node.frontmatter.synopsis}></Card>)
+                    return (<Card key={key} heading={post.node.frontmatter.title} skillset={post.node.frontmatter.skillset} synopsis={post.node.frontmatter.synopsis} link={post.node.frontmatter.path}></Card>)
                 })
             }
       </div>

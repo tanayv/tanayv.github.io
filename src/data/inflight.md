@@ -6,5 +6,5 @@ title: "Inflight Entertainment Redesign"
 skillset: "Product Design"
 blog: true
 synopsis: "Redesigning the in-flight entertainment experiences with empathy towards passengers on long-haul flights"
-thumbnail: 
+magikarp: "charo.jpg"
 ---

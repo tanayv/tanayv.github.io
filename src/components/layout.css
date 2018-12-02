@@ -647,3 +647,26 @@ pre tt:after {
     margin: 0 auto;
   }
 }
+
+h1.low-key {
+  font-weight: 400;
+  font-size: 1.1rem;
+  text-align: center;
+  color: #005eb8;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+
+/** Blog Post **/
+
+.blog-post-container {
+
+}
+
+.image-magikarp {
+  height: 100px;
+  width: 100%;
+  background-size: cover;
+}
+

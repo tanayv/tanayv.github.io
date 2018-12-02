@@ -1,7 +1,6 @@
 import React from 'react'
 import { graphql } from 'gatsby';
 import Layout from '../components/layout'
-
 import Bio from '../components/bio/bio';
 import CardGrid from '../components/card/card-grid';
 
@@ -13,6 +12,7 @@ const IndexPage = ({data}) => {
   <Layout>
     <div>
       <Bio></Bio>
+      <h1 class="low-key">Work</h1>
       <CardGrid posts={posts}></CardGrid>
     </div>
   </Layout>
@@ -36,6 +36,7 @@ export const query = graphql`
             path
             skillset
             synopsis
+            magikarp
           }
         }
       }
