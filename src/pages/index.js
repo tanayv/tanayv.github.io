@@ -3,7 +3,7 @@ import { graphql } from 'gatsby';
 import Layout from '../components/layout'
 import Bio from '../components/bio/bio';
 import CardGrid from '../components/card/card-grid';
-
+import Paddy from "../components/paddy";
 
 const IndexPage = ({data}) => {
   const {edges: posts} = data.allMarkdownRemark;
@@ -11,9 +11,15 @@ const IndexPage = ({data}) => {
   return(
   <Layout>
     <div>
-      <Bio></Bio>
-      <h1 class="low-key">Work</h1>
-      <CardGrid posts={posts}></CardGrid>
+      <Paddy name="bio">
+        <Bio/>
+      </Paddy>
+      <Paddy title={`Work`}>
+        <CardGrid posts={posts}></CardGrid>
+      </Paddy>
+      <Paddy title={`From the blog`}></Paddy>
+      <Paddy title={`Hackathon Projects`}></Paddy>
+      <Paddy title={`Music`}></Paddy>
     </div>
   </Layout>
   )

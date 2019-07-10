@@ -1,6 +1,10 @@
 * {
-  font-family: "proxima-nova", sans-serif;
+  font-family: 'IBM Plex Sans', sans-serif;
 	box-sizing: border-box;
+}
+
+.serif {
+  font-family: 'IBM Plex Serif', serif;
 }
 
 html {
@@ -640,6 +644,10 @@ pre tt:after {
   margin: 0 auto;
 }
 
+.paddy {
+  margin: 40px 0;
+}
+
 @media only screen and (max-width: 480px) {
   .content {
     padding: 0;
@@ -651,18 +659,22 @@ pre tt:after {
 h1.low-key {
   font-weight: 400;
   font-size: 1.1rem;
-  text-align: center;
-  color: #005eb8;
+  color: #3a3a3a;
   text-transform: uppercase;
   letter-spacing: 0.3px;
+  font-family: "IBM Plex Sans", -apple-system, system-ui, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+}
+
+hr.useless {
+  opacity: 0;
+  height: 0;
+  width: 0;
+  margin: 0;
+  padding: 0;
 }
 
 
-/** Blog Post **/
-
-.blog-post-container {
-
-}
+/** <========================== Blog Post ==============================> **/
 
 .image-magikarp {
   height: 100px;

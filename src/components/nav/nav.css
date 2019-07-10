@@ -23,7 +23,8 @@
     text-decoration: none;
     color: #8a8a8a;
     padding-bottom: 2px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0)
+    border-bottom: 1px solid rgba(0, 0, 0, 0);
+    transition: all ease-in-out 0.3s;
   }
   
   .nav .link-box a:hover {

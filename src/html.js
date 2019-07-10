@@ -13,12 +13,7 @@ export default class HTML extends React.Component {
             content="width=device-width, initial-scale=1, shrink-to-fit=no"
           />
           {this.props.headComponents}
-          <script src="https://use.typekit.net/rjn5ieh.js"></script>
-          <script dangerouslySetInnerHTML={{
-              __html: `
-                try{Typekit.load({ async: true });}catch(e){}
-              `
-          }}></script>
+          <link href="https://fonts.googleapis.com/css?family=IBM+Plex+Sans|IBM+Plex+Serif&display=swap" rel="stylesheet">
           <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.3.1/css/all.css" integrity="sha384-mzrmE5qonljUremFsqc01SB46JvROS7bZs3IO2EmfFsd15uHvIt+Y8vEf7N7fWAU" crossOrigin="anonymous"></link>
         </head>
         <body {...this.props.bodyAttributes}>

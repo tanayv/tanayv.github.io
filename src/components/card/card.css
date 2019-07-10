@@ -54,7 +54,13 @@
   
 .card .info-text p {
     margin: 0;
+    font-kerning: normal;
     font-size: 1rem;
+    line-height: 1.7rem;
+    font-feature-settings: "kern", "liga", "dlig";
+    font-kerning: normal;
+    font-family: "IBM Plex Serif", Cambria, Cochin, Georgia, Times, "Times New Roman", serif;
+    color: #111;
 }
   
 .card .info-text p.skillset {
@@ -62,12 +68,13 @@
     letter-spacing: 0.07rem;
     font-size: 0.85rem;
     text-transform: uppercase;
+    font-family: "IBM Plex Sans", -apple-system, system-ui, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
 }
   
 .card .info-text p.heading {
     font-size: 1.3rem;
     font-weight: 500;
-    display: block;
+    font-family: "IBM Plex Sans", -apple-system, system-ui, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
     margin: 5px 0;
     color: #3b3b3b;
 }
