@@ -4,6 +4,12 @@ import Layout from '../components/layout'
 import Bio from '../components/bio/bio';
 import CardGrid from '../components/card/card-grid';
 import Paddy from "../components/paddy";
+import RowDisplay from '../components/RowDisplay';
+
+import "./../style.css";
+
+
+import { hackathons } from "../content/hackathons";
 
 const IndexPage = ({data}) => {
   const {edges: posts} = data.allMarkdownRemark;
@@ -18,7 +24,9 @@ const IndexPage = ({data}) => {
         <CardGrid posts={posts}></CardGrid>
       </Paddy>
       <Paddy title={`From the blog`}></Paddy>
-      <Paddy title={`Hackathon Projects`}></Paddy>
+      <Paddy title={`Hackathon Projects`}>
+        <RowDisplay data={hackathons}/>
+      </Paddy>
       <Paddy title={`Music`}></Paddy>
     </div>
   </Layout>
