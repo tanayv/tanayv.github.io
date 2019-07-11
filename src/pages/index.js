@@ -1,62 +1,37 @@
 import React from 'react'
-import { graphql } from 'gatsby';
 import Layout from '../components/layout'
-import Bio from '../components/bio/bio';
-import CardGrid from '../components/card/card-grid';
 import Paddy from "../components/paddy";
-import RowDisplay from '../components/RowDisplay';
+import CardFlex from '../components/CardFlex';
 
 import "./../style.css";
 
+import { longforms } from "../data/longforms";
+import { hackathons } from "../data/hackathons";
+import { blog } from "./../data/blog";
 
-import { hackathons } from "../content/hackathons";
-
-const IndexPage = ({data}) => {
-  const {edges: posts} = data.allMarkdownRemark;
-  
+const IndexPage = () => {
+  console.log(longforms);
   return(
   <Layout>
     <div>
       <Paddy name="bio">
-        <Bio/>
+          <h1>Tanay Vardhan</h1>
+          <p>
+          Hello, I'm a frontend engineer, studying at the <a href="https://illinois.edu">University of Illinois at Urbana-Champaign</a>. I'm passionate about building web applications to visualize data, automate tedious tasks for users, and solve problems across varied disciplines. While building applications, I like paying attention to user experience and adopting a product-centric approach. This past summer, I interned with the Digital Solutions team at <a href="https://amadeus.com/en">Amadeus</a>. Currently, I'm working on <a href="https://www.turkbox.io">Turkbox</a>.
+          </p>
       </Paddy>
       <Paddy title={`Work`}>
-        <CardGrid posts={posts}></CardGrid>
+        <CardFlex data={longforms}/>
       </Paddy>
-      <Paddy title={`From the blog`}></Paddy>
+      <Paddy title={`From the blog`}>
+        <CardFlex data={blog}/>
+      </Paddy>
       <Paddy title={`Hackathon Projects`}>
-        <RowDisplay data={hackathons}/>
+        <CardFlex data={hackathons}/>
       </Paddy>
-      <Paddy title={`Music`}></Paddy>
     </div>
   </Layout>
   )
 }
-
-export const query = graphql`
-  query IndexQuery {
-    allMarkdownRemark
-    (
-      sort:{ fields: [frontmatter___index] }
-    )
-    {
-      totalCount
-      edges {
-        node {
-          id
-          frontmatter {
-            title
-            date(formatString: "MMMM DD, YYYY")
-            path
-            skillset
-            synopsis
-            magikarp
-          }
-        }
-      }
-    }
-  }
-`;
-
 
 export default IndexPage
