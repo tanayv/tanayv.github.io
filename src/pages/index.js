@@ -7,7 +7,7 @@ import { hackathons } from "../data/hackathons";
 import { blog } from "./../data/blog";
 
 const IndexPage = () => {
-  console.log(longforms);
+  
   return(
   <Layout>
     <div>
