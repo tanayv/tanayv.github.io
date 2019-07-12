@@ -2,9 +2,6 @@ import React from 'react'
 import Layout from '../components/layout'
 import Paddy from "../components/Paddy";
 import CardFlex from '../components/CardFlex';
-
-import "./../style.css";
-
 import { longforms } from "../data/longforms";
 import { hackathons } from "../data/hackathons";
 import { blog } from "./../data/blog";
