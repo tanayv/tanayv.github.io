@@ -57,7 +57,7 @@ const longforms = [
                 <p>Turkbox is a content monetization platform that allows publications to embed CAPTCHA-like data classification or annotation tasks, which readers complete to get access to articles. This gives readers a more “accessible” pay-as-you-go option, since even though articles remain behind a barrier of sorts, readers are more inclined to complete a straightforward data classification task than they are to buy a subscription to a news publication website they may or may not use in the future.</p>
                 <img src={turkbox2}/>
                 <p>With funding from the Google News Initiative, we plan to run a pilot of our platform over the summer. For the pilot, we’re going to be based out of New Delhi, with the aim of working with medium to small-sized publications across India.</p>
-                <a className="continue-reading" href="">Read full article on Medium →</a>
+                <a className="continue-reading" href="https://medium.com/@tanayvardhan/building-turkbox-a-way-to-pay-for-news-by-training-ai-ed19ef1bb02e">Read full article on Medium →</a>
             </>) 
         }
     },
@@ -72,7 +72,7 @@ const longforms = [
             "type": `Side Project`,
             "timeline": `June 2018 - August 2018 (3 months)`,
             "challenge": `Looking up and translating lyrics for songs can be tedious`,
-            "solution": "A React+Redux app that automatically picks up playback information using the Spotify API, looks up lyrics from Genius, and displays the lyrics along with their translation",
+            "solution": "A React app that automatically picks up playback information using the Spotify API, looks up lyrics from Genius, and displays the lyrics along with their translation",
             "awards": "",
             "links": (<>
                 <ul>
@@ -91,7 +91,7 @@ const longforms = [
     },
     {
         "name": "Digital Asia", 
-        "description": "How can we make the web more hostile towards poorly researched news?",
+        "description": "An Angular powered CMS and website to help integrate Asian history and culture into high school curriculum",
         "thumbnail": digitalAsiaThumbnail,
         "link": "/blog/digital-asia",
         "post": {

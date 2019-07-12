@@ -5,7 +5,6 @@ import { longforms } from "../../data/longforms";
 import Template from "./../../templates/longform";
 
 const TurkboxPage = () => {
-  console.log(longforms);
   return(
   <Layout>
       <Template
