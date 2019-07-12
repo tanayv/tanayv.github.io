@@ -13,6 +13,7 @@ const RowDisplay = (props) => (
                 link={dataPoint.link}
                 thumbnail={dataPoint.thumbnail}
                 bannerText={dataPoint.bannerText}
+                openLinksInNewTab={props.openLinksInNewTab}
             />
         ))}
     </div>

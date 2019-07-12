@@ -3,9 +3,9 @@ import { Link } from 'gatsby'
 
 class Card extends Component {
 
-    render = () => (
-        <div className="card-enclosure">
-        <a href={this.props.link}>
+    render = () => {
+        
+        const content = (
             <div className="card">
                 <div className="thumbnail" style={
                     {
@@ -20,10 +20,24 @@ class Card extends Component {
                     <p className="synopsis">{this.props.synopsis}</p>
                 </div>
             </div>
-        </a>
-        </div>
-    )
+        )
+        
+        return (
+            <div className="card-enclosure">
+                {
+                    this.props.openLinksInNewTab ? <NewTabLink link={this.props.link}>{content}</NewTabLink> : 
+                    <a href={this.props.link}>{content}</a>
+                }
+            </div>
+    )}
 
 }
 
 export default Card
+
+
+const NewTabLink = (props) => (
+    <a href={props.link} rel="noopener noreferrer" target="_blank">
+        {props.children}
+    </a>
+)

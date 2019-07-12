@@ -1,6 +1,6 @@
 import React from 'react'
 import Layout from '../components/layout'
-import Paddy from "../components/paddy";
+import Paddy from "../components/Paddy";
 import CardFlex from '../components/CardFlex';
 
 import "./../style.css";
@@ -24,10 +24,10 @@ const IndexPage = () => {
         <CardFlex data={longforms}/>
       </Paddy>
       <Paddy title={`From the blog`}>
-        <CardFlex data={blog}/>
+        <CardFlex openLinksInNewTab={true} data={blog}/>
       </Paddy>
       <Paddy title={`Hackathon Projects`}>
-        <CardFlex data={hackathons}/>
+        <CardFlex openLinksInNewTab={true} data={hackathons}/>
       </Paddy>
     </div>
   </Layout>

@@ -708,3 +708,28 @@ hr.useless {
 .footer i:hover {
   color: #3a3a3a;
 }
+
+@media only screen and (max-width: 480px) {
+  .footer {
+    width: 100%;
+    text-align: center;
+    padding: 25px 0 50px 0;
+    border-top: 1px solid #ececec;
+  }
+
+
+  .footer .float-left {
+    position: relative;
+    display: block;
+    margin: 5px auto;
+    width: 100%;
+    text-align: center;
+  }
+
+  .footer .float-right {
+    position: relative;
+    display: block;
+    margin: 5px auto;
+    text-align: center;
+  }
+}

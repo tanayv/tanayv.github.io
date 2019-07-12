@@ -28,7 +28,7 @@ module.exports = {
     {
       resolve: `gatsby-source-filesystem`,
       options: {
-        path: `${__dirname}/src/data/longforms`,
+        path: `${__dirname}/src/data/`,
         name: "markdown-pages",
       },
     },
