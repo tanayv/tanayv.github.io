@@ -1,19 +1,15 @@
 import React, { Component } from 'react';
-import { Link } from 'gatsby'
 
 class Card extends Component {
 
     render = () => {
-        
+
         const content = (
             <div className="card">
-                <div className="thumbnail" style={
+                <span className="thumbnail" style={
                     {
                         backgroundImage: `url('${this.props.thumbnail}')`
-                    }
-                }>
-                    <p className="banner-text">{this.props.bannerText}</p>
-                </div>
+                    }} role="img" aria-label={this.props.heading}></span>
                 <div className="info-text">
                     <p className="subtle-text">{this.props.subtleText}</p>
                     <p className="heading">{this.props.heading}</p>
@@ -21,15 +17,16 @@ class Card extends Component {
                 </div>
             </div>
         )
-        
+
         return (
             <div className="card-enclosure">
                 {
-                    this.props.openLinksInNewTab ? <NewTabLink link={this.props.link}>{content}</NewTabLink> : 
-                    <a href={this.props.link}>{content}</a>
+                    this.props.openLinksInNewTab ? <NewTabLink link={this.props.link}>{content}</NewTabLink> :
+                        <a href={this.props.link}>{content}</a>
                 }
             </div>
-    )}
+        )
+    }
 
 }
 
