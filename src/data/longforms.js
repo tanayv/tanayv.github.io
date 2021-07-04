@@ -19,7 +19,7 @@ import digitalAsia2 from "./../images/covers/longforms/digital-asia2.png";
 const longforms = [
     {
         "name": "Turkbox",
-        "description": "A platform that allows reader to pay for online news by helping train artificial intelligence",
+        "description": "A platform that allows reader to pay for online news by helping train machine learning models",
         "thumbnail": turkboxThumbnail,
         "link": "/blog/turkbox",
         "post": {
