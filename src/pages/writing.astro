@@ -1,0 +1,41 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { writing } from "../data/content";
+---
+
+<BaseLayout title="Writing — Tanay Vardhan" description="Articles and posts by Tanay Vardhan.">
+
+  <nav class="nav">
+    <a href="/" class="nav__close" aria-label="Home">&times;</a>
+    <a href="/" class="nav__title">Tanay Vardhan</a>
+    <div class="nav__links">
+      <a href="/writing" aria-current="page">Writing</a>
+      <a href="/photos">Photos</a>
+    </div>
+  </nav>
+
+  <main class="main" id="main">
+
+    <section class="section" aria-labelledby="writing-heading">
+      <header class="section-header">
+        <span class="section-header__kicker">§ Archive</span>
+        <h2 class="section-header__title" id="writing-heading">Writing</h2>
+      </header>
+
+      <div class="writing-list">
+        {writing.map((w) => (
+          <a class="writing-item" href={w.href} target="_blank" rel="noopener noreferrer">
+            <span class="writing-item__meta">{w.year} · {w.publication}</span>
+            <span class="writing-item__title">{w.title}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <a href="/">← back</a>
+  </footer>
+
+</BaseLayout>
