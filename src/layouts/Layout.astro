@@ -1,15 +1,16 @@
 ---
 import "../styles/global.css";
-import "../styles/sections.css";
 
 interface Props {
   title?: string;
   description?: string;
+  bodyClass?: string;
 }
 
 const {
-  title = "Tanay Vardhan — tanay.io",
-  description = "Software engineer, writer, film photographer.",
+  title = "Tanay Vardhan",
+  description = "Software engineer, film photographer.",
+  bodyClass,
 } = Astro.props;
 ---
 
@@ -21,15 +22,10 @@ const {
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400&family=JetBrains+Mono:wght@400;700&display=swap"
-      rel="stylesheet"
-    />
     <title>{title}</title>
+    <slot name="head" />
   </head>
-  <body>
+  <body class={bodyClass}>
     <slot />
   </body>
 </html>

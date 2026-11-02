@@ -1,12 +1,13 @@
 export type PostBlock =
   | { type: "p"; html: string }
   | { type: "img"; src: string; alt: string }
+  | { type: "video"; src: string; alt: string }
   | { type: "more"; href: string; label?: string };
 
 export type PostMeta = {
   type: string;
-  challenge: string;
-  timeline: string;
+  challenge?: string;
+  timeline?: string;
   solution?: string;
   awards?: string[];
   links?: { label: string; href: string }[];
@@ -24,6 +25,28 @@ export type Post = {
 };
 
 export const POSTS: Post[] = [
+  {
+    slug: "paypal",
+    num: "00",
+    title: "PayPal",
+    date: "2025",
+    tagline: "Some of what I built for Buy Now, Pay Later.",
+    cover: "/home/paypal-checkout.webp",
+    meta: {
+      type: "Full-stack engineering · Global Pay Later, PayPal Credit",
+    },
+    body: [
+      {
+        type: "p",
+        html: `I was a full-stack engineer on PayPal's Global Pay Later team, building the Buy Now, Pay Later products that let shoppers split a purchase into installments right inside checkout.`,
+      },
+      {
+        type: "img",
+        src: "/home/paypal-checkout.webp",
+        alt: "Pay Later options in PayPal checkout",
+      },
+    ],
+  },
   {
     slug: "turkbox",
     num: "01",
