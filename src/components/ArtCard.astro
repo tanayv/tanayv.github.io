@@ -19,14 +19,14 @@ const Tag = href && !soon ? "a" : "div";
   data-scene={scene}
   aria-disabled={soon ? "true" : undefined}
   tabindex={Tag === "div" && soon ? 0 : undefined}
-  aria-label={label ? (soon ? `${label} — coming soon` : label) : undefined}
+  aria-label={label ? (soon ? `${label} — work in progress` : label) : undefined}
 >
   <canvas role="img" aria-label={alt}></canvas>
   {
     label && (
       <span class="tag mono">
         <span class="tag__name">{label}</span>
-        {soon ? <span class="tag__soon">Soon</span> : <span class="tag__go" aria-hidden="true">→</span>}
+        {soon ? <span class="tag__soon">Work in progress</span> : <span class="tag__go" aria-hidden="true">→</span>}
       </span>
     )
   }

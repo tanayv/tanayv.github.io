@@ -48,9 +48,24 @@ const socials = [
         <canvas class="nav__art" aria-hidden="true"></canvas>
         <ul>
           <li>
-            <a href="/turkbox" aria-current={here("/turkbox")}>Turkbox <span class="mono">2018–20</span></a>
+            <a href="/turkbox" aria-current={here("/turkbox")} data-tint="#24704a">Turkbox <span class="mono">2018–20</span></a>
           </li>
-          <li><span class="nav__soon" aria-disabled="true">PayPal <span class="mono">Soon</span></span></li>
+          <li>
+            <span class="nav__soon" aria-disabled="true">
+              PayPal
+              <span class="mono nav__wip">
+                <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
+                  <clipPath id="wip-board"><rect x="1.5" y="1.5" width="13" height="4.5" /></clipPath>
+                  <g clip-path="url(#wip-board)" fill="currentColor">
+                    <path d="M1 6l4-5h2.2l-4 5zM6 6l4-5h2.2l-4 5zM11 6l4-5h2.2l-4 5z" />
+                  </g>
+                  <rect x="1.5" y="1.5" width="13" height="4.5" fill="none" stroke="currentColor" />
+                  <path d="M4 6v5.5M12 6v5.5M2.5 11.5h3M10.5 11.5h3" fill="none" stroke="currentColor" />
+                </svg>
+                <abbr title="Work in progress">WIP</abbr>
+              </span>
+            </span>
+          </li>
         </ul>
       </div>
     </li>
@@ -80,10 +95,11 @@ const socials = [
     // item is under the pointer
     const field = FIELDS[(menu.dataset.field as keyof typeof FIELDS) ?? "totem"] ?? FIELDS.totem;
     const art = glyphStrip(menu.querySelector("canvas")!, field);
-    for (const a of menu.querySelectorAll("a, .nav__soon")) {
-      a.addEventListener("pointerenter", () => art.excite(1));
+    for (const a of menu.querySelectorAll<HTMLElement>("a, .nav__soon")) {
+      // an item with data-tint turns the art its colour while it's hovered
+      a.addEventListener("pointerenter", () => art.excite(1, a.dataset.tint));
       a.addEventListener("pointerleave", () => art.excite(0));
-      a.addEventListener("focus", () => art.excite(1));
+      a.addEventListener("focus", () => art.excite(1, a.dataset.tint));
       a.addEventListener("blur", () => art.excite(0));
     }
     let closeTimer = 0;
@@ -330,6 +346,18 @@ const socials = [
   .nav__soon {
     color: var(--ink-3);
     cursor: default;
+  }
+  .nav__wip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    align-self: center;
+  }
+  .nav__wip svg {
+    display: block;
+  }
+  .nav__wip abbr {
+    text-decoration: none;
   }
 
   @media (max-width: 620px) {

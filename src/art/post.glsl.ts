@@ -230,7 +230,7 @@ vec3 clouds(vec2 p, vec2 size, float limitY, vec3 col) {
   return col;
 }
 
-// ---- CFD (Playground): a 2D side-on wind tunnel, after the streamline
+// ---- CFD (Lab): a 2D side-on wind tunnel, after the streamline
 // renders in F1 aero work. The air runs right-to-left. Each streamline is a
 // free-stream height s0 lifted over the car's actual side profile (uProf):
 //   s = s0 + body(x) * exp(-s0 / L)

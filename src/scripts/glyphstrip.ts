@@ -24,15 +24,21 @@ function glyphFor(tone: number, cx: number, cy: number) {
   return RAMP[j];
 }
 
-const hex = (c: string) => {
+const rgb = (c: string) => {
   const n = parseInt(c.slice(1), 16);
-  // ImageData is RGBA in memory; a Uint32 view is little-endian ABGR
-  return (0xff << 24) | ((n & 0xff) << 16) | (n & 0xff00) | ((n >> 16) & 0xff);
+  return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
 };
+// ImageData is RGBA in memory; a Uint32 view is little-endian ABGR
+const pack = ([r, g, b]: number[]) => ((0xff << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const hex = (c: string) => pack(rgb(c));
 
 export function glyphStrip(canvas: HTMLCanvasElement, field: Field, { ink = "#161514", paper = "#fbfaf8" } = {}) {
   const ctx = canvas.getContext("2d")!;
-  const INK = hex(ink), PAPER = hex(paper);
+  const PAPER = hex(paper);
+  const base = rgb(ink);
+  let INK = pack(base);
+  // a hovered item can lend the ink its colour, eased in and out
+  let tintTo = base, tint = 0, tintOn = 0;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   let raf = 0, t = 0, last = 0, k = 0, excite = 0;
   let img: ImageData | null = null, buf: Uint32Array | null = null;
@@ -79,6 +85,8 @@ export function glyphStrip(canvas: HTMLCanvasElement, field: Field, { ink = "#16
     last = now;
     t += dt;
     k += (excite - k) * (1 - Math.exp(-dt * 6));
+    tint += (tintOn - tint) * (1 - Math.exp(-dt * 6));
+    INK = pack(base.map((v, i) => Math.round(v + (tintTo[i] - v) * tint)));
     draw();
     raf = requestAnimationFrame(frame);
   }
@@ -96,9 +104,16 @@ export function glyphStrip(canvas: HTMLCanvasElement, field: Field, { ink = "#16
       cancelAnimationFrame(raf);
       raf = 0;
     },
-    /** 0..1: e.g. 1 while a menu item is hovered */
-    excite(v: number) {
+    /** 0..1: e.g. 1 while a menu item is hovered; a colour tints the ink */
+    excite(v: number, color?: string) {
       excite = v;
+      if (color) tintTo = rgb(color);
+      tintOn = v > 0 && color ? 1 : 0;
+      if (reduce.matches) {
+        tint = tintOn;
+        INK = pack(base.map((c, i) => Math.round(c + (tintTo[i] - c) * tint)));
+        if (raf === 0 && img) draw();
+      }
     },
   };
 }

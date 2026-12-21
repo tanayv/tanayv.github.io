@@ -28,7 +28,7 @@ import SiteFoot from "../components/SiteFoot.astro";
       <ArtCard class="b-plant" scene="plant" alt="A pothos in a mirrored planter, hanging in front of an empty picture frame." />
       <ArtCard class="b-photography" scene="camera" label="Photography" href="/photography" alt="A 35mm film camera." />
       <ArtCard class="b-turkbox" scene="news" label="Turkbox" href="/turkbox" alt="A folded newspaper locked shut with a padlock that springs open to unfold it." />
-      <ArtCard class="b-playground" scene="car" label="Playground" soon alt="A Formula 1 car." />
+      <ArtCard class="b-lab" scene="car" label="Lab" soon alt="A Formula 1 car." />
       <ArtCard class="b-paypal" scene="hourglass" label="PayPal" soon alt="An hourglass trickling coins instead of sand." />
     </section>
 
@@ -97,7 +97,7 @@ import SiteFoot from "../components/SiteFoot.astro";
   .bento > :global(.b-paypal) {
     grid-area: 8 / 19 / 20 / 25;
   }
-  .bento > :global(.b-playground) {
+  .bento > :global(.b-lab) {
     grid-area: 14 / 1 / 20 / 19;
   }
   @media (max-width: 620px) {
@@ -111,11 +111,11 @@ import SiteFoot from "../components/SiteFoot.astro";
       aspect-ratio: 1;
     }
     .bento > :global(.b-plant),
-    .bento > :global(.b-playground),
+    .bento > :global(.b-lab),
     .bento > :global(.b-paypal) {
       grid-column: 1 / -1 !important;
     }
-    .bento > :global(.b-playground),
+    .bento > :global(.b-lab),
     .bento > :global(.b-paypal) {
       aspect-ratio: 2 / 1;
     }

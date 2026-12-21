@@ -4,7 +4,7 @@ import { castShadow, type SceneSetup } from "../engine";
 import { tinted, tone } from "../materials";
 import { lathe, loftX, pw, smooth, strut } from "../geo";
 
-// Playground: a ground-effect-era Formula 1 car. It idles on a slow
+// Lab: a ground-effect-era Formula 1 car. It idles on a slow
 // turntable with the wheels creeping; on hover it swings side-on, the
 // rear wing's DRS flap opens, and the car winds up: wheels and the airflow
 // round it (streamlines, as in a CFD plot) build speed over a few seconds.
