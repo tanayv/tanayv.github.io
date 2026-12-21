@@ -55,6 +55,11 @@ export type PostUniforms = {
   uShadow: { value: THREE.Vector4 };
   uBgA: { value: THREE.Vector4 };
   uBgB: { value: THREE.Vector4 };
+  /** CFD: the car's height above the ground at 32 points along it (px) */
+  uProf: { value: number[] };
+  /** CFD: x of the first and last profile point, ground y, tallest point */
+  uProfX: { value: THREE.Vector4 };
+  uProfG: { value: number };
   uFlash: { value: number };
   /** 0..1: how far tinted objects (see `tinted()`) have turned colour */
   uTint: { value: number };
@@ -176,6 +181,9 @@ export function mountArt(
     uBg: { value: BG_ID[setup.bg] },
     uBgA: { value: new THREE.Vector4(...(setup.bgA ?? [0, 0, 0, 1.5])) },
     uBgB: { value: new THREE.Vector4() },
+    uProf: { value: new Array(32).fill(0) },
+    uProfX: { value: new THREE.Vector4() },
+    uProfG: { value: 0 },
     uContrast: { value: setup.contrast ?? 1.15 },
     uLift: { value: setup.lift ?? 0 },
     uEdge: { value: setup.edge ?? 1 },

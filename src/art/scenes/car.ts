@@ -170,10 +170,10 @@ export default function build(): SceneSetup {
     }
   }
 
-  // the box the flow is bent round: wheels, wings and airbox
-  const hull = [-2.45, 2.7].flatMap((x) => [0, 1.15].flatMap((y) => [-1.05, 1.05].map((z) => new THREE.Vector3(x, y, z))));
   const hp = new THREE.Vector3();
   const flow = new THREE.Vector4();
+  const prof = new Array(32).fill(0);
+  let slope = 0;
   let fitW = 0, fitH = 0;
   let yaw = -0.5;
   let spinRate = 2;
@@ -190,28 +190,68 @@ export default function build(): SceneSetup {
     edge: 1,
     update(f, u) {
       castShadow(u, f, camera, new THREE.Vector3(-0.1, 0, 0), 2.9, 1.15);
-      // the flow field: a half-ellipse round the car's screen-space box,
-      // sitting on the ground line under its middle. It's fitted once, to a
-      // fixed reference pose, so the streamlines don't shimmer as the car turns.
+      // The flow field follows the car's side profile: every vertex of the car
+      // projected to the screen, binned along x by its height above the
+      // ground. It's measured once per size, in a fixed reference pose, so
+      // the streamlines don't shimmer as the car turns.
       if (f.gridW !== fitW || f.gridH !== fitH) {
         fitW = f.gridW;
         fitH = f.gridH;
         const keep = car.rotation.y;
-        car.rotation.y = -0.4;
-        car.updateMatrixWorld();
+        car.rotation.y = -0.16; // the hover pose, when the flow is on show
+        car.updateMatrixWorld(true);
         camera.updateMatrixWorld(); // on the first frame it hasn't been rendered yet
-        let x0 = Infinity, x1 = -Infinity, y0 = Infinity;
-        for (const v of hull) {
-          hp.copy(v).applyMatrix4(car.matrixWorld).project(camera);
-          const sx = (hp.x * 0.5 + 0.5) * f.gridW, sy = (1 - (hp.y * 0.5 + 0.5)) * f.gridH;
-          x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy);
-        }
+        const pts: [number, number][] = [];
+        car.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh) return;
+          const pos = m.geometry.getAttribute("position");
+          const step = Math.max(1, Math.floor(pos.count / 400));
+          for (let i = 0; i < pos.count; i += step) {
+            hp.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).project(camera);
+            pts.push([(hp.x * 0.5 + 0.5) * f.gridW, (1 - (hp.y * 0.5 + 0.5)) * f.gridH]);
+          }
+        });
         car.rotation.y = keep;
-        hp.set(-0.1, 0, 0).project(camera);
-        const gy = (1 - (hp.y * 0.5 + 0.5)) * f.gridH;
-        flow.set(Math.round((x0 + x1) / 2), Math.round(gy), ((x1 - x0) / 2) * 0.86, Math.max(4, gy - y0) * 0.82);
+        let x0 = Infinity, x1 = -Infinity;
+        for (const [x] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+        // the ground, as a line on screen through where the rear and front
+        // tyres touch it (the nose is nearer the camera, so it slopes)
+        const touch = (lo: number, hi: number) => {
+          let best: [number, number] = [0, -Infinity];
+          for (const [x, y] of pts) {
+            const t = (x - x0) / (x1 - x0);
+            if (t >= lo && t <= hi && y > best[1]) best = [x, y];
+          }
+          return best;
+        };
+        const [ga, gya] = touch(0, 0.4);
+        const [gb, gyb] = touch(0.6, 1);
+        slope = (gyb - gya) / (gb - ga);
+        const groundAt = (x: number) => gya + slope * (x - ga);
+        for (const q of pts) q[1] = groundAt(q[0]) - q[1];
+        const raw = new Array(32).fill(0);
+        for (const [x, h] of pts) {
+          const i = Math.min(31, Math.max(0, Math.round(((x - x0) / (x1 - x0)) * 31)));
+          raw[i] = Math.max(raw[i], h);
+        }
+        // smooth it: air doesn't follow every wishbone
+        for (let i = 0; i < 32; i++) {
+          let sum = 0, wsum = 0;
+          for (let j = -3; j <= 3; j++) {
+            const k = i + j;
+            if (k < 0 || k > 31) continue;
+            const w = Math.exp(-(j * j) / 4);
+            sum += raw[k] * w; wsum += w;
+          }
+          prof[i] = Math.max(raw[i] * 0.6, sum / wsum) + 1.5; // and a thin boundary layer
+        }
+        const tall = Math.max(...prof);
+        flow.set(Math.round(x0), Math.round(x1), groundAt(Math.round(x0)), tall);
+        u.uProf.value = prof;
       }
-      u.uBgB.value.copy(flow);
+      u.uProfX.value.copy(flow);
+      u.uProfG.value = slope;
       const idle = -0.62 + Math.sin(f.t * 0.3) * 0.32;
       const target = f.hovering ? -0.16 : idle;
       yaw += (target - yaw) * Math.min(1, f.dt * 2.2);

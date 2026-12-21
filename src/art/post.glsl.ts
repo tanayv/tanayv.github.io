@@ -81,6 +81,10 @@ uniform float uFlash;
 uniform int uBg;
 uniform vec4 uBgA;        // per-background knobs
 uniform vec4 uBgB;
+uniform float uProf[32];
+uniform vec4 uProfX;
+uniform float uProfG;               // the ground line's slope on screen
+float cfdGround(float x) { return uProfX.z + uProfG * (clamp(x, uProfX.x, uProfX.y) - uProfX.x); }
 uniform float uContrast;
 uniform float uLift;
 uniform float uEdge;      // 0 = no drawn outlines
@@ -226,33 +230,93 @@ vec3 clouds(vec2 p, vec2 size, float limitY, vec3 col) {
   return col;
 }
 
-// ---- CFD (Playground): a 2D side-on wind tunnel. Level streamlines run
-// right-to-left and rise in a smooth hump over the car, squeezing together
-// (and speeding up) above it, then settle back flat; behind it a slow wake
-// ripples near the ground. uBgB = (car centre x, ground y, half-length,
-// height) in px.
-float cfdHump(float dx) {
-  return uBgB.w * (1.0 - smoothstep(uBgB.z * 0.4, uBgB.z * 1.8, abs(dx)));
+// ---- CFD (Playground): a 2D side-on wind tunnel, after the streamline
+// renders in F1 aero work. The air runs right-to-left. Each streamline is a
+// free-stream height s0 lifted over the car's actual side profile (uProf):
+//   s = s0 + body(x) * exp(-s0 / L)
+// so the lowest lines hug the bodywork (nose, airbox, rear wing) and crowd
+// together where the air speeds up, and lines higher up only bend a little.
+// Behind the car the profile decays slowly (the rear wing's upwash), and a
+// wake of shed vortices drifts downstream, curling lines into loops. On
+// hover the lines take the false-colour of a CFD render: blue where the air
+// is slow, through green, to yellow where it's fastest.
+// uProfX = (x of the profile's first and last point, ground y, tallest).
+float cfdBody(float x) {
+  float xa = uProfX.x, xb = uProfX.y, len = xb - xa;
+  float u = (x - xa) / len * 31.0;
+  if (u > 31.0) return uProf[31] * exp(-(x - xb) / (0.06 * len)); // the air lifts just ahead of the nose
+  if (u < 0.0) return uProf[0] * exp(-(xa - x) / (0.55 * len));   // upwash behind the rear wing, settling
+  int i = int(floor(u));
+  return mix(uProf[i], uProf[min(i + 1, 31)], fract(u));
+}
+// Behind the car nothing is solid: the lift fades out towards the ground
+// (phi(0) -> 0), so the wake's lines run all the way down.
+float cfdLift(float s0, float L, float wb) {
+  float G = uProfX.w * 0.35;
+  return exp(-s0 / L) * mix(1.0, 1.0 - exp(-s0 / G), wb);
+}
+float cfdBehind(float x) {
+  return smoothstep(0.0, 0.14 * (uProfX.y - uProfX.x), uProfX.x - x);
+}
+// the solid part: the car itself, fading to nothing behind it
+float cfdSolid(float x) {
+  return cfdBody(x) * (1.0 - cfdBehind(x));
 }
 float cfdPsi(vec2 p) {
-  float s = uBgB.y - p.y;                  // height above the ground
-  float dx = p.x - uBgB.x;
-  float H = uBgB.y + 8.0;                  // lines are level again at the top
-  float hb = cfdHump(dx);
-  float psi = H * (s - hb) / (H - hb);
-  float wake = smoothstep(-uBgB.z * 0.6, -uBgB.z * 2.0, dx) * exp(-s * s / (uBgB.w * uBgB.w * 1.5));
-  return psi + wake * 2.5 * sin(dx * 0.06 + uPhase * 0.7);
+  float s = cfdGround(p.x) - p.y;                // height above the ground
+  float hb = cfdBody(p.x);
+  float wb = cfdBehind(p.x);
+  float L = max(uProfX.w * 0.8, 6.0);   // how far above the car it still bends
+  // invert s = s0 + hb * lift(s0) for s0 (Newton, numerical slope; hb/L < 1
+  // keeps it monotone)
+  float s0 = max(s - hb, 0.0);
+  for (int k = 0; k < 5; k++) {
+    float f0 = s0 + hb * cfdLift(s0, L, wb) - s;
+    float f1 = (s0 + 0.5) + hb * cfdLift(s0 + 0.5, L, wb) - s;
+    s0 = max(0.0, s0 - f0 / max((f1 - f0) / 0.5, 0.2));
+  }
+  // the wake: behind the car, around its height
+  float len = uProfX.y - uProfX.x;
+  float behind = uProfX.x - p.x;
+  float wk = smoothstep(-0.05 * len, 0.2 * len, behind) * exp(-pow((s - uProfX.w * 0.6) / (uProfX.w * 0.75), 2.0));
+  if (wk > 0.001) {
+    // vortices shed alternately off the rear-wing tip and the diffuser,
+    // carried downstream a little slower than the free stream
+    float psiV = 0.0;
+    for (int i = 0; i < 4; i++) {
+      float fi = float(i);
+      float D = len * 0.28;
+      float x = mod(uPhase * 21.0 + fi * D, D * 4.0);       // distance behind the car
+      float top = mod(fi, 2.0) < 0.5 ? 1.0 : 0.0;
+      vec2 c = vec2(uProfX.x - x, cfdGround(uProfX.x - x) - uProfX.w * (top > 0.5 ? 0.95 : 0.4));
+      float sig = uProfX.w * (0.28 + 0.12 * x / D);
+      float gain = smoothstep(0.0, D * 0.6, x) * (1.0 - smoothstep(D * 2.6, D * 4.0, x));
+      vec2 d = p - c;
+      psiV += (top > 0.5 ? 1.0 : -1.0) * 9.0 * gain * exp(-dot(d, d) / (sig * sig));
+    }
+    // and finer turbulence riding on top
+    // and finer turbulence riding on top, growing as the wake ages: a few
+    // detuned octaves whose amplitude wanders, so it never settles into a
+    // clean wave
+    float t = uPhase;
+    float age = clamp(behind / len, 0.0, 1.6);
+    float grow = 0.35 + age * 1.1;
+    float amp = 0.6 + 0.4 * sin(p.x * 0.031 + s0 * 0.07 - t * 0.6);
+    float turb = sin(p.x * 0.083 + t * 0.9 + s0 * 0.21) * 1.5
+               + sin(p.x * 0.19 - s0 * 0.17 + t * 1.7) * 0.9
+               + sin(p.x * 0.41 + s0 * 0.37 - t * 2.9) * 0.45 * age;
+    s0 += wk * (psiV + turb * grow * amp);
+  }
+  return s0;
 }
 vec3 cfd(vec2 p, vec2 size, vec3 col) {
-  if (uBgB.z <= 0.0) return col;
-  float s = uBgB.y - p.y;
-  float dx = p.x - uBgB.x;
-  float hb = cfdHump(dx);
-  if (s < 0.0 || s < hb) return col;
+  if (uProfX.w <= 0.0) return col;
+  float s = cfdGround(p.x) - p.y;
+  if (s < 0.0 || s < cfdSolid(p.x)) return col;
   float psi = cfdPsi(p);
   vec2 g = vec2(cfdPsi(p + vec2(1.0, 0.0)) - cfdPsi(p - vec2(1.0, 0.0)), cfdPsi(p + vec2(0.0, 1.0)) - cfdPsi(p - vec2(0.0, 1.0))) * 0.5;
   float gl = max(length(g), 1e-4);
-  const float SP = 7.0;                    // px between lines in the free stream
+  const float SP = 6.0;                    // px between lines in the free stream
   float k = psi / SP;
   float d = abs(k - floor(k + 0.5)) * SP / gl;
   // anti-aliased: a line drifting by a fraction of a pixel fades across
@@ -260,16 +324,29 @@ vec3 cfd(vec2 p, vec2 size, vec3 col) {
   float cvg = clamp(1.25 - 1.5 * d, 0.0, 1.0);
   if (cvg <= 0.0) return col;
   float line = floor(k + 0.5);
-  float H = uBgB.y + 8.0;
-  float vmag = H / (H - hb);               // 1 in the free stream, more over the car
+  // speed relative to the free stream: lines closer together = faster air;
+  // the wake is slow
+  float len = uProfX.y - uProfX.x;
+  float wake = smoothstep(0.0, 0.25 * len, uProfX.x - p.x) * exp(-pow(s / (uProfX.w * 1.4), 2.0));
+  float speed = gl * (1.0 - 0.55 * wake);
   // tracer pulses ride each line right-to-left
   float period = 70.0 + hash12(vec2(line, 2.0)) * 60.0;
   float pos = mod(p.x + uPhase * 30.0 + hash12(vec2(line, 7.0)) * period, period);
-  float len = 9.0 + 10.0 * hash12(vec2(line, 5.0));
-  vec3 lc = cFaint;
-  if (pos < len) {
-    float head = pos / len;
-    lc = (head > 0.45 || vmag > 1.25) ? (vmag > 1.15 ? cDeep : cMid) : mix(cMid, cPaper, 0.4);
+  float plen = 9.0 + 10.0 * hash12(vec2(line, 5.0));
+  bool pulse = pos < plen;
+  vec3 lc = pulse ? (speed > 1.2 ? cDeep : cMid) : (speed > 1.25 ? cMid : cFaint);
+  // false colour on hover
+  if (uTint > 0.0) {
+    // free stream sits at teal; stagnant air and the wake go blue, the
+    // fast air over the car amber, the fastest orange
+    float v = clamp((speed - 0.6) / 1.2, 0.0, 1.0);
+    vec3 hue = v < 0.33 ? mix(vec3(0.26, 0.40, 0.72), vec3(0.12, 0.56, 0.62), v / 0.33)
+             : v < 0.6  ? mix(vec3(0.12, 0.56, 0.62), vec3(0.38, 0.64, 0.26), (v - 0.33) / 0.27)
+             : v < 0.82 ? mix(vec3(0.38, 0.64, 0.26), vec3(0.86, 0.62, 0.10), (v - 0.6) / 0.22)
+                        : mix(vec3(0.86, 0.62, 0.10), vec3(0.84, 0.36, 0.12), (v - 0.82) / 0.18);
+    // pale along the line, full strength in the tracer pulses
+    vec3 tinted = pulse ? hue : mix(col, hue, 0.55);
+    lc = mix(lc, tinted, smoothstep(0.0, 0.7, uTint));
   }
   return mix(col, lc, cvg);
 }

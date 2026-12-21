@@ -43,7 +43,7 @@ export default function build(): SceneSetup {
 
   // ---- turned wooden frame
   // on hover the frame turns PayPal blue and the coins gold
-  const BLUE: Tint = { ink: "#002a7a", paper: "#2a8ee0" };
+  const BLUE: Tint = { ink: "#3a7fae", paper: "#60cdff" };
   const wood = tinted(tone({ base: 0.7, key: 0.95, ambient: 0.2, spec: 0.3, shine: 18 }), BLUE);
   const capProf: [number, number][] = [[0, 0], [0.66, 0], [0.71, 0.035], [0.71, 0.09], [0.64, 0.12], [0.62, 0.15], [0.0, 0.15]];
   for (const s of [-1, 1]) {

@@ -1,9 +1,19 @@
 ---
-// Copyright on the left, the time in San Francisco on the right.
+// The तनय mark and copyright on the left, the time in San Francisco on the right.
 ---
 
 <footer class="foot mono">
-  <span>© 2026</span>
+  <span class="foot__l">
+    <a class="foot__mark" href="/" aria-label="Tanay Vardhan, home">
+      <!-- the favicon's mark: त's stroke is the frame, न and य hang inside -->
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path
+          d="M3 4.5H45M43.5 3V39M43.5 16.5H4.5V37.5A6 6 0 0 0 10.5 43.5H45M19.5 16.5V36M19.5 25.5H10.5V31.5M28.5 16.5V21L25.5 24A18 10.5 0 0 0 43.5 34.5"
+        />
+      </svg>
+    </a>
+    © 2026
+  </span>
   <span title="Local time in San Francisco"><time data-sf-clock></time> SF</span>
 </footer>
 
@@ -36,6 +46,28 @@
     gap: 18px;
     margin-top: 36px;
     color: var(--ink-3);
+  }
+  .foot__l {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .foot__mark {
+    display: block;
+    color: inherit;
+    transition: color 160ms ease;
+  }
+  .foot__mark:hover {
+    color: var(--ink);
+  }
+  .foot__mark svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linejoin: miter;
   }
   time {
     font-variant-numeric: tabular-nums;
