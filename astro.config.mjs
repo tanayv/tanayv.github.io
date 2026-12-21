@@ -12,6 +12,9 @@ export default defineConfig({
     "/darkroom": "/photography",
     "/slides": "/photography",
     "/writing": "/",
+    // old posts that aren't on the new site yet: home rather than a 404
+    "/writing/charo": "/",
+    "/writing/digital-asia": "/",
     "/writing/turkbox": "/turkbox",
     "/projects/turkbox": "/turkbox",
     ...Object.fromEntries(rolls.map((r) => [`/photography/${r}`, `/photography#${r}`])),
