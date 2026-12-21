@@ -1,0 +1,169 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Back from "../components/Back.astro";
+
+const facts: [string, string][] = [
+  ["Timeline", "Aug 2018 — Jun 2020"],
+  ["Problem", "Online news is increasingly behind paywalls — readers lose access, publishers lose readers."],
+  [
+    "Idea",
+    "Publishers embed CAPTCHA-style data annotation tasks. Readers complete a task to unlock an article; data buyers pay publishers per task.",
+  ],
+];
+const awards = [
+  "Winner — Google News Initiative APAC Innovation Challenge",
+  "4th overall — Cozad New Venture Competition",
+  "Meyer Capel Prize — Cozad",
+  "Huawei Innovation Award — Cozad",
+];
+const links = [
+  { label: "turkbox.io", href: "https://www.turkbox.io" },
+  {
+    label: "Google News blog",
+    href: "https://www.blog.google/around-the-globe/google-asia/here-are-winners-gni-innovation-challenge-asia-pacific/",
+  },
+  { label: "Cozad results", href: "https://tec.illinois.edu/news/articles-from-tec/30694" },
+];
+---
+
+<Layout title="Turkbox — Tanay Vardhan" description="Turkbox: a way to pay for news by training AI.">
+  <main class="wrap page">
+    <Back />
+    <h1>Turkbox</h1>
+    <p class="lede">A way to pay for news by training AI.</p>
+
+    <dl class="facts">
+      {
+        facts.map(([k, v]) => (
+          <div>
+            <dt class="mono">{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))
+      }
+      <div>
+        <dt class="mono">Recognition</dt>
+        <dd>
+          <ul>{awards.map((a) => <li>{a}</li>)}</ul>
+        </dd>
+      </div>
+      <div>
+        <dt class="mono">Links</dt>
+        <dd class="links">{links.map((l) => <a href={l.href}>{l.label} ↗</a>)}</dd>
+      </div>
+    </dl>
+
+    <article class="prose">
+      <p>
+        We started working on Turkbox at the end of summer 2018, with a goal to make news and information on the internet
+        free. As users of the internet, we're fundamentally frustrated with today's online news media landscape. Online
+        news publications are increasingly adopting the paywall business model, where readers get a certain number of
+        free articles after which they have to buy a subscription to continue reading. This is a problem for readers and
+        the internet in general, as information is no longer free.
+      </p>
+      <p>
+        Turkbox is a content monetization platform that allows publications to embed CAPTCHA-like data classification or
+        annotation tasks, which readers complete to get access to articles. This gives readers a more "accessible"
+        pay-as-you-go option, since even though articles remain behind a barrier of sorts, readers are more inclined to
+        complete a straightforward data classification task than they are to buy a subscription to a news publication
+        website they may or may not use in the future.
+      </p>
+      <figure>
+        <img src="/blog/turkbox-cozad.jpg" alt="Winning prizes at the Cozad 2018 competition at UIUC" loading="lazy" />
+        <figcaption class="mono">Cozad New Venture Competition, UIUC, 2018</figcaption>
+      </figure>
+      <p>
+        With funding from the Google News Initiative, we plan to run a pilot of our platform over the summer. For the
+        pilot, we're going to be based out of New Delhi, with the aim of working with medium to small-sized publications
+        across India.
+      </p>
+      <p>
+        <a href="https://medium.com/@tanayvardhan/building-turkbox-a-way-to-pay-for-news-by-training-ai-ed19ef1bb02e"
+          >Read the full article on Medium ↗</a
+        >
+      </p>
+    </article>
+  </main>
+</Layout>
+
+<style>
+  .page {
+    padding-block: clamp(48px, 10vh, 96px) 80px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 40px;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+  }
+  .lede {
+    color: var(--ink-2);
+    margin: 0 0 40px;
+  }
+  .facts {
+    margin: 0 0 48px;
+    border-top: 1px solid var(--rule);
+  }
+  .facts > div {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  dt {
+    color: var(--ink-3);
+    padding-top: 4px;
+  }
+  dd {
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 15px;
+  }
+  dd ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+  .links a,
+  .prose a {
+    text-decoration-color: var(--rule);
+    text-underline-offset: 3px;
+  }
+  .links a:hover,
+  .prose a:hover {
+    text-decoration-color: var(--ink);
+  }
+  .prose {
+    max-width: 36rem;
+    color: var(--ink-2);
+  }
+  .prose p {
+    margin: 0 0 18px;
+  }
+  figure {
+    margin: 32px 0;
+  }
+  figure img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  figcaption {
+    color: var(--ink-3);
+    margin-top: 8px;
+  }
+  @media (max-width: 620px) {
+    .facts > div {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+</style>

@@ -1,0 +1,273 @@
+import * as THREE from "three";
+import { POST_FRAG, POST_VERT } from "./post.glsl";
+import { sharedTime } from "./materials";
+
+// Tones are authored as plain 0..1 numbers and printed as-is.
+THREE.ColorManagement.enabled = false;
+
+export type Bg = "paper" | "sea" | "film" | "track" | "tiles" | "ledger";
+const BG_ID: Record<Bg, number> = { paper: 0, sea: 1, film: 2, track: 3, tiles: 4, ledger: 5 };
+
+export type Frame = {
+  t: number;
+  dt: number;
+  /** eased 0..1 */
+  hover: number;
+  /** raw hover state */
+  hovering: boolean;
+  /** pointer in card space, -1..1, eased */
+  px: number;
+  py: number;
+  /** card size in background pixels, for scenes that place background effects */
+  gridW: number;
+  gridH: number;
+};
+
+export type SceneSetup = {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  bg: Bg;
+  /** knobs passed to the background shader */
+  bgA?: [number, number, number, number];
+  update: (f: Frame, u: PostUniforms) => void;
+  contrast?: number;
+  lift?: number;
+  edge?: number;
+  /** 1 (default) = dither only near the boundary between two glyphs, so
+   *  surfaces read as flat zones; 0 = plain ordered dither */
+  bands?: number;
+  /** width of that boundary zone, 0..0.5 */
+  bandSoft?: number;
+  /** CSS px per art pixel (rounded to whole device px) */
+  unit?: number;
+  onEnter?: () => void;
+  /** how much faster the background drifts on hover */
+  rush?: number;
+};
+
+export type PostUniforms = {
+  uShadow: { value: THREE.Vector4 };
+  uBgA: { value: THREE.Vector4 };
+  uBgB: { value: THREE.Vector4 };
+  uFlash: { value: number };
+};
+
+const PALETTE = {
+  cPaper: "#f3f2ee",
+  cWhite: "#fdfdfb",
+  cInk: "#161514",
+  cFaint: "#e3e2dd",
+  cMid: "#c3c1bb",
+  cDeep: "#8f8d87",
+};
+
+const RAW = typeof location !== "undefined" && location.search.includes("raw");
+const SS = RAW ? 8 : 3;
+/** CSS px per art pixel */
+const UNIT_CSS = 1;
+/** below this viewport width the art pixel halves */
+const PHONE = 640;
+/** background pixel art is drawn this many art pixels per pixel */
+const BG_PIX = 1;
+/** tone target clear: paper, a flat normal, and alpha 1 = "no object" */
+const CLEAR = new THREE.Color(1, 0.5, 0.5);
+
+export function mountArt(
+  canvas: HTMLCanvasElement,
+  host: HTMLElement,
+  build: (aspect: number) => SceneSetup,
+) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(1);
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.autoClear = true;
+
+  const rect0 = host.getBoundingClientRect();
+  const setup = build(rect0.width / Math.max(1, rect0.height));
+  const { scene, camera } = setup;
+  renderer.localClippingEnabled = true;
+
+  const rt = new THREE.WebGLRenderTarget(4, 4, {
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    depthBuffer: true,
+  });
+  rt.depthTexture = new THREE.DepthTexture(4, 4);
+  rt.depthTexture.type = THREE.UnsignedIntType;
+
+  const uniforms: Record<string, { value: unknown }> & PostUniforms = {
+    tTone: { value: rt.texture },
+    tDepth: { value: rt.depthTexture },
+    uRes: { value: new THREE.Vector2() },
+    uUnit: { value: 1 },
+    uGrid: { value: new THREE.Vector2(1, 1) },
+    uOrigin: { value: new THREE.Vector2() },
+    uSS: { value: SS },
+    uNear: { value: camera.near },
+    uFar: { value: camera.far },
+    uTime: { value: 0 },
+    uHover: { value: 0 },
+    uFlash: { value: 0 },
+    uBg: { value: BG_ID[setup.bg] },
+    uBgA: { value: new THREE.Vector4(...(setup.bgA ?? [0, 0, 0, 1.5])) },
+    uBgB: { value: new THREE.Vector4() },
+    uContrast: { value: setup.contrast ?? 1.15 },
+    uLift: { value: setup.lift ?? 0 },
+    uEdge: { value: setup.edge ?? 1 },
+    uBgPix: { value: BG_PIX },
+    uPhase: { value: 0 },
+    uShadow: { value: new THREE.Vector4() },
+    uBands: { value: setup.bands ?? 1 },
+    uBandSoft: { value: setup.bandSoft ?? 0.18 },
+    uRaw: { value: RAW ? 1 : 0 },
+    ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [k, { value: new THREE.Color(v) }])),
+  } as never;
+  // ivec2 uniform
+  (uniforms.uGrid as { value: unknown }).value = [1, 1];
+
+  const post = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: POST_VERT,
+    fragmentShader: POST_FRAG,
+    uniforms,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const quadScene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post);
+  quad.frustumCulled = false;
+  quadScene.add(quad);
+  const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+  let cols = 1, rows = 1;
+  function resize() {
+    const r = host.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // One art pixel is about `unit` CSS px, rounded to whole device pixels
+    // so glyphs stay crisp (1 device px on a 2x screen).
+    // Phones drop to finer pixels so the cards keep enough cells to read.
+    const fit = window.innerWidth < PHONE ? 0.5 : 1;
+    const unit = Math.max(1, Math.round((setup.unit ?? UNIT_CSS) * fit * dpr));
+    const W = Math.max(1, Math.round(r.width * dpr));
+    const H = Math.max(1, Math.round(r.height * dpr));
+    renderer.setSize(W, H, false);
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    const cell = unit * 4;
+    cols = Math.floor(W / cell);
+    rows = Math.floor(H / cell);
+    const ox = Math.floor((W - cols * cell) / 2);
+    const oy = Math.floor((H - rows * cell) / 2);
+    rt.setSize(cols * SS, rows * SS);
+    uniforms.uRes.value = new THREE.Vector2(W, H);
+    (uniforms.uUnit as { value: number }).value = unit;
+    (uniforms.uGrid as { value: unknown }).value = [cols, rows];
+    (uniforms.uOrigin as { value: THREE.Vector2 }).value.set(ox, oy);
+    camera.aspect = cols / rows;
+    camera.updateProjectionMatrix();
+  }
+
+  // ---- interaction
+  let hovering = false;
+  let hover = 0;
+  let tpx = 0, tpy = 0, px = 0, py = 0;
+  const onEnter = () => {
+    hovering = true;
+    setup.onEnter?.();
+    wake();
+  };
+  const onLeave = () => {
+    hovering = false;
+    tpx = 0;
+    tpy = 0;
+  };
+  const onMove = (e: PointerEvent) => {
+    const r = host.getBoundingClientRect();
+    tpx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    tpy = ((e.clientY - r.top) / r.height) * 2 - 1;
+  };
+  host.addEventListener("pointerenter", onEnter);
+  host.addEventListener("pointerleave", onLeave);
+  host.addEventListener("pointermove", onMove);
+  host.addEventListener("focusin", onEnter);
+  host.addEventListener("focusout", onLeave);
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  // ---- loop
+  let visible = false;
+  let raf = 0;
+  let last = performance.now();
+  let t = 0;
+  let phase = 0;
+  const io = new IntersectionObserver(
+    (es) => {
+      visible = es.some((e) => e.isIntersecting);
+      if (visible) wake();
+    },
+    { rootMargin: "120px" },
+  );
+  io.observe(host);
+  const ro = new ResizeObserver(() => {
+    resize();
+    wake();
+  });
+  ro.observe(host);
+  resize();
+
+  function frame(now: number) {
+    raf = 0;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const still = reduce.matches;
+    if (!still) t += dt;
+    const k = 1 - Math.exp(-dt * (hovering ? 3.2 : 2.2));
+    hover += ((hovering ? 1 : 0) - hover) * (still ? 1 : k);
+    const kp = 1 - Math.exp(-dt * 4);
+    px += (tpx - px) * kp;
+    py += (tpy - py) * kp;
+
+    if (!still) phase += dt * (1 + hover * (setup.rush ?? 0));
+    (uniforms.uPhase as { value: number }).value = phase;
+    sharedTime.value = t;
+    (uniforms.uTime as { value: number }).value = t;
+    (uniforms.uHover as { value: number }).value = hover;
+    setup.update({ t, dt: still ? 0 : dt, hover, hovering, px, py, gridW: (cols * 4) / BG_PIX, gridH: (rows * 4) / BG_PIX }, uniforms);
+
+    renderer.setRenderTarget(rt);
+    renderer.setClearColor(CLEAR, 1);
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(quadScene, quadCam);
+
+    if (visible && !still) raf = requestAnimationFrame(frame);
+  }
+  function wake() {
+    if (!raf) {
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+  }
+  wake();
+
+  return () => {
+    cancelAnimationFrame(raf);
+    io.disconnect();
+    ro.disconnect();
+    renderer.dispose();
+  };
+}
+
+const _p = new THREE.Vector3();
+/** Place the contact shadow: a ground ellipse at `c` (world) with radii rx, rz. */
+export function castShadow(u: PostUniforms, f: Frame, camera: THREE.Camera, c: THREE.Vector3, rx: number, rz: number) {
+  const toPx = (v: THREE.Vector3) => {
+    _p.copy(v).project(camera);
+    return [(_p.x * 0.5 + 0.5) * f.gridW, (1 - (_p.y * 0.5 + 0.5)) * f.gridH];
+  };
+  const [cx, cy] = toPx(c);
+  const [ax] = toPx(_p.copy(c).add(new THREE.Vector3(rx, 0, 0)));
+  const [, bz] = toPx(new THREE.Vector3(c.x, c.y, c.z + rz));
+  u.uShadow.value.set(cx, cy, Math.abs(ax - cx), Math.max(2, Math.abs(bz - cy)));
+}
