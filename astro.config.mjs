@@ -9,12 +9,12 @@ export default defineConfig({
   devToolbar: { enabled: false },
   redirects: {
     "/about": "/",
-    "/photography": "/darkroom",
-    "/slides": "/darkroom",
+    "/darkroom": "/photography",
+    "/slides": "/photography",
     "/writing": "/",
     "/writing/turkbox": "/turkbox",
     "/projects/turkbox": "/turkbox",
-    ...Object.fromEntries(rolls.map((r) => [`/photography/${r}`, `/darkroom#${r}`])),
+    ...Object.fromEntries(rolls.map((r) => [`/photography/${r}`, `/photography#${r}`])),
   },
   vite: {
     optimizeDeps: {

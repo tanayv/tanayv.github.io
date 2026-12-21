@@ -63,3 +63,151 @@ a {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+/* ---- Photography viewer (built by src/scripts/photography.ts) */
+html.vw-open {
+  overflow: hidden;
+}
+.vw {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  background: #121110;
+  color: #e9e7e2;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.vw.is-open {
+  opacity: 1;
+}
+.vw[hidden] {
+  display: none;
+}
+.vw__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  /* top margin matches the caption bar so the photo sits optically centred */
+  margin: clamp(16px, 8vh, 72px) clamp(12px, 4vw, 56px) 0;
+  touch-action: pan-y;
+}
+.vw__a {
+  position: relative;
+  background: #1c1b19;
+  cursor: pointer;
+}
+.vw__b,
+.vw__c {
+  width: 100%;
+  height: 100%;
+}
+.vw canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease, filter 0.3s ease;
+}
+.vw canvas.is-in {
+  opacity: 1;
+}
+.vw canvas.is-soft {
+  filter: blur(6px);
+}
+.vw__s {
+  position: absolute;
+  inset: 0;
+}
+.vw__bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 16px clamp(12px, 4vw, 56px) 20px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.vw__where {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+.vw__roll {
+  color: #fff;
+}
+.vw__loc {
+  color: #b9b6ae;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vw__nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vw__count {
+  min-width: 8ch;
+  text-align: center;
+  color: #e9e7e2;
+  font-variant-numeric: tabular-nums;
+}
+.vw__btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px #4a4844;
+}
+.vw__btn:hover {
+  background: #e9e7e2;
+  color: #121110;
+}
+.vw__btn:focus-visible {
+  outline: 2px solid #e9e7e2;
+  outline-offset: 2px;
+}
+.vw__close {
+  justify-self: end;
+}
+@media (max-width: 620px) {
+  .vw__bar {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "where close" "nav nav";
+  }
+  .vw__where {
+    grid-area: where;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .vw__close {
+    grid-area: close;
+  }
+  .vw__nav {
+    grid-area: nav;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vw,
+  .vw canvas {
+    transition: none;
+  }
+}

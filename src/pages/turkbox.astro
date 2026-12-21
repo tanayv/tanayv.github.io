@@ -1,6 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Back from "../components/Back.astro";
+import SiteNav from "../components/SiteNav.astro";
+import SiteFoot from "../components/SiteFoot.astro";
 
 const facts: [string, string][] = [
   ["Timeline", "Aug 2018 — Jun 2020"],
@@ -28,7 +29,7 @@ const links = [
 
 <Layout title="Turkbox — Tanay Vardhan" description="Turkbox: a way to pay for news by training AI.">
   <main class="wrap page">
-    <Back />
+    <SiteNav />
     <h1>Turkbox</h1>
     <p class="lede">A way to pay for news by training AI.</p>
 
@@ -83,6 +84,7 @@ const links = [
         >
       </p>
     </article>
+    <SiteFoot />
   </main>
 </Layout>
 
@@ -141,8 +143,11 @@ const links = [
   .prose a:hover {
     text-decoration-color: var(--ink);
   }
+  /* the story starts on the facts' value column, so the page has one text
+     edge and the labels hang in the margin */
   .prose {
     max-width: 36rem;
+    margin-left: calc(9rem + 16px);
     color: var(--ink-2);
   }
   .prose p {
@@ -164,6 +169,9 @@ const links = [
     .facts > div {
       grid-template-columns: 1fr;
       gap: 4px;
+    }
+    .prose {
+      margin-left: 0;
     }
   }
 </style>

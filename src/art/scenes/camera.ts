@@ -4,7 +4,7 @@ import { castShadow, type SceneSetup } from "../engine";
 import { tone } from "../materials";
 import { lathe, smooth } from "../geo";
 
-// Darkroom: a 1970s 35mm SLR — chrome top plate, leatherette body, a fast
+// Photography: a 1970s 35mm SLR — chrome top plate, leatherette body, a fast
 // prime. It idles on a slow turntable; on hover it squares up to you,
 // winds on, and fires (the paper flashes white).
 

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { SceneSetup } from "../engine";
-import { tone, withId } from "../materials";
+import { tinted, tone } from "../materials";
 import { LiveTube, frameRing, leafGeometry, rng, smooth, tubeThrough } from "../geo";
 
 // The centrepiece: a pothos in a mirror-mosaic planter, hung on three cords
@@ -42,7 +42,7 @@ export default function build(): SceneSetup {
   const sight = new THREE.Mesh(frameRing(W - 0.5, H - 0.5, 0.03, 0.05, 0.0), tone({ base: 0.2 }));
   sight.position.z = 0.02;
   frame.add(outer, slip, sight);
-  root.add(frame);
+  scene.add(frame); // the frame is on the wall: it never moves
 
   // ---- the hanging planter, pivoting on its hook
   const hookY = 2.12;
@@ -130,7 +130,7 @@ export default function build(): SceneSetup {
     let s = 0.06 + rand() * 0.05;
     let side = rand() > 0.5 ? 1 : -1;
     while (s < sp.len - 0.02) {
-      const lm = withId(leafMat);
+      const lm = tinted(leafMat);
       lm.uniforms.base.value = LEAF_TONES[(leafN++ * 2 + i) % 3];
       const m = new THREE.Mesh(leafGeo, lm);
       m.matrixAutoUpdate = false;
@@ -149,6 +149,7 @@ export default function build(): SceneSetup {
   const tmp2 = new THREE.Vector3();
   const potCenter = potC.clone();
   let grow = 0;
+  let green = 0;
 
   function growVine(v: Vine, t: number, shown: number, sway: number) {
     // a turtle that launches outward from the rim and is pulled down
@@ -226,7 +227,10 @@ export default function build(): SceneSetup {
     contrast: 1.2,
     lift: 0.02,
     edge: 1,
-    update(f) {
+    update(f, u) {
+      // on hover the leaves take their colour back, one after another
+      green += ((f.hovering ? 1 : 0) - green) * Math.min(1, f.dt * (f.hovering ? 1.1 : 1.6));
+      u.uTint.value = green;
       const target = f.hover;
       grow += (target - grow) * Math.min(1, f.dt * 0.9);
       const sway = 0.12 + 0.18 * f.hover;
@@ -237,10 +241,8 @@ export default function build(): SceneSetup {
       // the whole planter swings on its hook
       pivot.rotation.z = Math.sin(f.t * 0.55) * (0.018 + 0.03 * f.hover);
       pivot.rotation.x = Math.sin(f.t * 0.43 + 1) * 0.012;
-      pivot.rotation.y = Math.sin(f.t * 0.2) * 0.18;
-      // a little parallax with the pointer
-      root.rotation.y = f.px * 0.12;
-      root.rotation.x = f.py * 0.06;
+      // it also turns on its cord toward the pointer; the frame stays put
+      pivot.rotation.y = Math.sin(f.t * 0.2) * 0.18 + f.px * 0.25;
     },
   };
 }

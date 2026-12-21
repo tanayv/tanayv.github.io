@@ -14,12 +14,60 @@ void main() {
 }
 `;
 
+// The cell pass: one texel per glyph cell holding the tone the glyph pass
+// prints. It remembers last frame's value and only lets go of it when the
+// scene really changes, so a cell whose average wobbles round a glyph
+// threshold (an object drifting by a fraction of a cell) holds its glyph
+// instead of flickering. R = held tone, G = coverage, B = object id.
+export const CELL_FRAG = /* glsl */ `
+precision highp float;
+precision highp int;
+uniform sampler2D tTone;
+uniform sampler2D tDepth;
+uniform sampler2D tPrev;
+uniform int uSS;
+uniform float uReset;
+uniform float uHold;
+out vec4 fragColor;
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy);
+  float tone = 0.0;
+  float cover = 0.0;
+  for (int j = 0; j < 4; j++) {
+    if (j >= uSS) break;
+    for (int i = 0; i < 4; i++) {
+      if (i >= uSS) break;
+      ivec2 t = c * uSS + ivec2(i, j);
+      if (texelFetch(tDepth, t, 0).r < 0.99999) {
+        tone += texelFetch(tTone, t, 0).r;
+        cover += 1.0;
+      }
+    }
+  }
+  float id = texelFetch(tTone, c * uSS + uSS / 2, 0).a;
+  float cov = cover / float(uSS * uSS);
+  if (cover == 0.0) {
+    fragColor = vec4(1.0, 0.0, id, 1.0);
+    return;
+  }
+  tone /= cover;
+  vec4 p = texelFetch(tPrev, c, 0);
+  float held = p.r;
+  bool fresh = uReset > 0.5 || p.g == 0.0 || abs(p.b - id) > 0.002;
+  float d = tone - held;
+  if (fresh || abs(d) > uHold) held = tone;
+  else held += d * 0.12; // creep toward the truth, well below the flicker rate
+  fragColor = vec4(held, cov, id, 1.0);
+}
+`;
+
 export const POST_FRAG = /* glsl */ `
 precision highp float;
 precision highp int;
 
 uniform sampler2D tTone;
 uniform sampler2D tDepth;
+uniform sampler2D tCell;  // held tone per cell (see CELL_FRAG)
 uniform vec2 uRes;        // canvas, device px
 uniform float uUnit;      // device px per art pixel
 uniform ivec2 uGrid;      // cells
@@ -42,6 +90,7 @@ uniform float uBgPix;
 uniform float uPhase;     // integrated drift clock (speeds up on hover for some cards)
 uniform vec4 uShadow;     // contact shadow: centre and radii in background px
 uniform float uBandSoft;         // debug: show the tone buffer
+uniform float uTint;      // 0..1: how far tinted objects have turned colour
 
 uniform vec3 cPaper;      // background paper
 uniform vec3 cWhite;      // paper inside the object
@@ -49,6 +98,10 @@ uniform vec3 cInk;
 uniform vec3 cFaint;
 uniform vec3 cMid;
 uniform vec3 cDeep;
+uniform vec3 cTint;       // ink for tinted objects (leaves), one end...
+uniform vec3 cTint2;      // ...and the other; each object picks a point between
+uniform vec3 cTintPaper;  // their paper
+uniform vec3 cTintPaper2;
 
 out vec4 fragColor;
 
@@ -176,6 +229,102 @@ vec3 clouds(vec2 p, vec2 size, float limitY, vec3 col) {
   return col;
 }
 
+// ---- CFD (Playground): a 2D side-on wind tunnel. Level streamlines run
+// right-to-left and rise in a smooth hump over the car, squeezing together
+// (and speeding up) above it, then settle back flat; behind it a slow wake
+// ripples near the ground. uBgB = (car centre x, ground y, half-length,
+// height) in px.
+float cfdHump(float dx) {
+  return uBgB.w * (1.0 - smoothstep(uBgB.z * 0.4, uBgB.z * 1.8, abs(dx)));
+}
+float cfdPsi(vec2 p) {
+  float s = uBgB.y - p.y;                  // height above the ground
+  float dx = p.x - uBgB.x;
+  float H = uBgB.y + 8.0;                  // lines are level again at the top
+  float hb = cfdHump(dx);
+  float psi = H * (s - hb) / (H - hb);
+  float wake = smoothstep(-uBgB.z * 0.6, -uBgB.z * 2.0, dx) * exp(-s * s / (uBgB.w * uBgB.w * 1.5));
+  return psi + wake * 2.5 * sin(dx * 0.06 + uPhase * 0.7);
+}
+vec3 cfd(vec2 p, vec2 size, vec3 col) {
+  if (uBgB.z <= 0.0) return col;
+  float s = uBgB.y - p.y;
+  float dx = p.x - uBgB.x;
+  float hb = cfdHump(dx);
+  if (s < 0.0 || s < hb) return col;
+  float psi = cfdPsi(p);
+  vec2 g = vec2(cfdPsi(p + vec2(1.0, 0.0)) - cfdPsi(p - vec2(1.0, 0.0)), cfdPsi(p + vec2(0.0, 1.0)) - cfdPsi(p - vec2(0.0, 1.0))) * 0.5;
+  float gl = max(length(g), 1e-4);
+  const float SP = 7.0;                    // px between lines in the free stream
+  float k = psi / SP;
+  float d = abs(k - floor(k + 0.5)) * SP / gl;
+  // anti-aliased: a line drifting by a fraction of a pixel fades across
+  // rather than popping on and off
+  float cvg = clamp(1.25 - 1.5 * d, 0.0, 1.0);
+  if (cvg <= 0.0) return col;
+  float line = floor(k + 0.5);
+  float H = uBgB.y + 8.0;
+  float vmag = H / (H - hb);               // 1 in the free stream, more over the car
+  // tracer pulses ride each line right-to-left
+  float period = 70.0 + hash12(vec2(line, 2.0)) * 60.0;
+  float pos = mod(p.x + uPhase * 30.0 + hash12(vec2(line, 7.0)) * period, period);
+  float len = 9.0 + 10.0 * hash12(vec2(line, 5.0));
+  vec3 lc = cFaint;
+  if (pos < len) {
+    float head = pos / len;
+    lc = (head > 0.45 || vmag > 1.25) ? (vmag > 1.15 ? cDeep : cMid) : mix(cMid, cPaper, 0.4);
+  }
+  return mix(col, lc, cvg);
+}
+
+// ---- guilloché (PayPal): two families of rosettes, the engraved lattice on a
+// banknote, slowly turning against each other round uBgB.xy.
+vec3 guilloche(vec2 p, vec2 size, vec3 col) {
+  vec2 c = uBgB.z > 0.0 ? uBgB.xy : size * 0.5;
+  vec2 d = p - c;
+  float r = length(d);
+  float th = atan(d.y, d.x);
+  float R = max(size.x, size.y);
+  float fade = smoothstep(R * 0.95, R * 0.2, r) * smoothstep(R * 0.08, R * 0.2, r);
+  if (fade <= 0.0) return col;
+  float on = 0.0;
+  for (int f = 0; f < 2; f++) {
+    float sgn = f == 0 ? 1.0 : -1.0;
+    float n = f == 0 ? 9.0 : 11.0;
+    float amp = 6.0;
+    float ph = uPhase * 0.03 * sgn;
+    float spacing = 9.0;
+    float base = r - amp * sin(n * th + ph);
+    float k = base / spacing;
+    float dist = abs(k - floor(k + 0.5)) * spacing;
+    // gradient of r - amp*sin(n th) is ~sqrt(1 + (amp n / r)^2)
+    float gl = sqrt(1.0 + pow(amp * n / max(r, 1.0), 2.0));
+    on += clamp(1.25 - 1.5 * dist / gl, 0.0, 1.0);
+  }
+  if (on <= 0.0) return col;
+  return mix(col, on > 1.2 ? cMid : cFaint, min(on, 1.0) * fade);
+}
+
+// ---- halftone (Turkbox): a 45° newsprint screen whose dots swell and shrink
+// as a slow field drifts through it.
+vec3 halftone(vec2 p, vec2 size, vec3 col) {
+  const float S = 6.0;
+  vec2 rp = vec2(p.x + p.y, p.y - p.x) * 0.70710678;
+  vec2 cell = floor(rp / S);
+  vec2 cc = (cell + 0.5) * S;
+  vec2 cw = vec2(cc.x - cc.y, cc.x + cc.y) * 0.70710678; // back to card space
+  vec2 u = cw / size;
+  float t = uPhase * 0.12;
+  float v = 0.5 + 0.22 * sin(u.x * 5.0 + t) + 0.18 * sin(u.y * 6.5 - t * 1.3 + u.x * 2.0) + 0.12 * sin((u.x + u.y) * 9.0 + t * 0.7);
+  v *= smoothstep(1.02, 0.55, u.y) * 0.75 + 0.25;
+  float rad = clamp(v - 0.12, 0.0, 1.0) * S * 0.4;
+  if (rad < 0.3) return col;
+  float dd = length(rp - cc);
+  float cvg = clamp(rad - dd + 0.5, 0.0, 1.0);
+  if (cvg <= 0.0) return col;
+  return mix(col, rad > S * 0.3 ? mix(cMid, cFaint, 0.5) : cFaint, cvg);
+}
+
 vec3 background(vec2 p, vec2 size) {
   vec3 col = cPaper;
   float t = uTime;
@@ -228,10 +377,40 @@ vec3 background(vec2 p, vec2 size) {
     return col;
   }
 
-  col = clouds(p, size, size.y * 0.55, col);
+  if (uBg == 6) {
+    // ---- orbit (Photography globe): a still starfield, a few twinkling, and
+    // a dotted atmosphere ring round the disc (uBgB = centre xy, radius)
+    col = cPaper;
+    vec2 cell = floor(p / 6.0);
+    float h = hash12(cell);
+    if (h > 0.93) {
+      vec2 sp = cell * 6.0 + floor(vec2(hash12(cell + 3.1), hash12(cell + 7.7)) * 5.0);
+      float tw = sin(t * (0.6 + h * 2.0) + h * 40.0);
+      if (floor(p) == sp) col = tw > 0.6 ? cDeep : cMid;
+      if (h > 0.992 && abs(p.x - sp.x) + abs(p.y - sp.y) == 1.0 && tw > 0.2) col = cMid;
+    }
+    if (uBgB.z > 0.0) {
+      float r = length(p - uBgB.xy) / uBgB.z;
+      if (r > 1.0 && r < 1.1) {
+        float k = 1.0 - (r - 1.0) / 0.1;
+        if (bayer4(ivec2(p)) < k * 0.55) col = r < 1.04 ? cMid : cFaint;
+      }
+      float ring = abs(r - 1.22);
+      if (ring < 0.006 * 1.0 + 0.5 / uBgB.z && mod(floor(atan(p.y - uBgB.y, p.x - uBgB.x) * uBgB.z * 0.5 + t * 2.0), 3.0) == 0.0) col = cFaint;
+    }
+    return col;
+  }
 
-  if (uBg == 2) {
-    // ---- darkroom: dust drifting through the air
+  // clouds are kept for Photography (a camera wants a sky); the other
+  // cards each get their own texture
+  if (uBg == 2 || uBg == 0) col = clouds(p, size, size.y * 0.55, col);
+
+  if (uBg == 5) {
+    col = guilloche(p, size, col);
+  } else if (uBg == 7) {
+    col = halftone(p, size, col);
+  } else if (uBg == 2) {
+    // ---- photography: dust drifting through the air
     for (int i = 0; i < 12; i++) {
       float fi = float(i);
       vec2 base = vec2(hash12(vec2(fi, 4.0)), hash12(vec2(fi, 8.0))) * size;
@@ -239,15 +418,7 @@ vec3 background(vec2 p, vec2 size) {
       if (floor(p) == dp) col = cMid;
     }
   } else if (uBg == 3) {
-    // ---- track (Playground): streaming speed lines
-    float row = floor(p.y / 3.0);
-    float r = hash12(vec2(row, 4.0));
-    if (r > 0.72 && mod(p.y, 3.0) == 0.0) {
-      float len = 10.0 + r * 60.0;
-      float period = len + 40.0 + hash12(vec2(row, 9.0)) * 120.0;
-      float x = mod(p.x + uPhase * 26.0 * (0.6 + r), period);
-      if (x < len) col = r > 0.9 ? cMid : mix(cMid, cPaper, 0.5);
-    }
+    col = cfd(p, size, col);
   }
 
   // a dithered contact shadow under grounded objects
@@ -277,6 +448,8 @@ void main() {
   // ---- gather the cell
   float tone = 0.0;
   float cover = 0.0;
+  float tintN = 0.0;
+  float tintId = 0.0;
   vec2 nrm = vec2(0.0);
   int n = uSS * uSS;
   for (int j = 0; j < 4; j++) {
@@ -290,6 +463,8 @@ void main() {
         tone += s.r;
         nrm += s.gb * 2.0 - 1.0;
         cover += 1.0;
+        // ids above 0.77 mark objects that can take the tint colour
+        if (s.a > 0.77 && s.a < 0.995) { tintN += 1.0; tintId = s.a; }
       }
     }
   }
@@ -306,7 +481,7 @@ void main() {
     fragColor = vec4(uFlash > 0.5 ? cInk + cWhite - bg : bg, 1.0);
     return;
   }
-  tone /= cover;
+  tone = texelFetch(tCell, ivec2(cell.x, uGrid.y - 1 - cell.y), 0).r;
   nrm /= cover;
   float cov = cover / float(n);
 
@@ -347,7 +522,17 @@ void main() {
   }
 
   vec3 paperIn = mix(bg, cWhite, smoothstep(0.0, 0.5, cov));
-  vec3 col = bitAt(glyph, sub) ? cInk : paperIn;
+  vec3 ink = cInk;
+  if (uTint > 0.0 && tintN * 2.0 >= cover) {
+    // each tinted object turns on its own schedule, so the colour spreads
+    // through the leaves rather than switching on at once
+    float h = hash12(vec2(tintId * 255.0, 3.7));
+    float k = clamp((uTint * 1.6 - h * 0.6) * 2.5, 0.0, 1.0);
+    float v = hash12(vec2(tintId * 255.0, 9.1));
+    ink = mix(cInk, mix(cTint, cTint2, v), k);
+    paperIn = mix(paperIn, mix(cTintPaper, cTintPaper2, v), k * smoothstep(0.0, 0.5, cov));
+  }
+  vec3 col = bitAt(glyph, sub) ? ink : paperIn;
   // the camera's flash: one hard beat of film negative
   if (uFlash > 0.5) col = cInk + cWhite - col;
   fragColor = vec4(col, 1.0);

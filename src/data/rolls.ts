@@ -1,6 +1,8 @@
 export type Frame = {
   src: string;
   thumb: string;
+  /** width / height */
+  ar: number;
   description?: string;
   location?: string;
 };
@@ -11,26 +13,32 @@ export type Roll = {
   film: string;
   date: string;
   location: string;
-  flag: string;
+  /** ISO 3166 country code, for the flag */
+  country: string;
+  /** one line for the roll card; may carry inline HTML (e.g. <s>) */
   blurb: string;
+  /** where the roll was shot, for the globe: [lat, lon] */
+  coords: [number, number];
   frames: Frame[];
 };
 
 type RawFrame = {
   src: string;
+  ar?: number;
   description?: string;
   location?: string;
 };
 
 const expand = (prefix: string) => (f: RawFrame): Frame => ({
   ...f,
+  ar: f.ar ?? 1.508,
   src: `${prefix}${f.src}-1600.webp`,
   thumb: `${prefix}${f.src}-400.webp`,
 });
 
 const baku: Frame[] = [
   { src: "25830001" },
-  { src: "25830003" },
+  { src: "25830003", ar: 0.6628 },
   { src: "25830005" },
   { src: "25830011" },
   { src: "25830012" },
@@ -68,8 +76,9 @@ export const ROLLS: Roll[] = [
     film: "Kodak Portra 800",
     date: "2025",
     location: "St. John's, NL",
-    flag: "🇨🇦",
-    blurb: "",
+    country: "ca",
+    blurb: "St. John’s → Gander → Gros Morne",
+    coords: [48.9, -56.3],
     frames: newfoundland,
   },
   {
@@ -78,8 +87,9 @@ export const ROLLS: Roll[] = [
     film: "Kodak Gold 200",
     date: "2024",
     location: "Jim Corbett National Park, IN",
-    flag: "🇮🇳",
-    blurb: "",
+    country: "in",
+    blurb: "A tiger sighting from <s>Dhikala</s> Dhela",
+    coords: [29.5, 78.8],
     frames: corbett,
   },
   {
@@ -88,8 +98,9 @@ export const ROLLS: Roll[] = [
     film: "Kodak Portra 800",
     date: "2024",
     location: "Baku, AZ",
-    flag: "🇦🇿",
-    blurb: "",
+    country: "az",
+    blurb: "Some sights of Icherisheher on damaged film",
+    coords: [40.4, 49.9],
     frames: baku,
   },
 ];

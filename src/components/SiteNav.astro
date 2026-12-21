@@ -1,0 +1,364 @@
+---
+// The site's masthead: the name on the left (the big title on the homepage,
+// the way home elsewhere), the links and socials on the right, and a light
+// rule underneath.
+interface Props {
+  home?: boolean;
+}
+const { home = false } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, "");
+const here = (p: string) => (path === p ? "page" : undefined);
+
+
+const socials = [
+  {
+    label: "X",
+    href: "https://x.com/tanayvar",
+    svg: `<path fill="currentColor" d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.6l5.24 6.93 6.06-6.93Zm-1.29 19.5h2.04L6.48 3.24H4.3l13.31 17.4Z"/>`,
+  },
+  {
+    label: "Bluesky",
+    href: "https://bsky.app/profile/tanay.io",
+    svg: `<path fill="currentColor" d="M12 10.8c-1.09-2.11-4.05-6.05-6.8-7.99C2.57.94 1.56 1.27.9 1.57.14 1.91 0 3.08 0 3.77c0 .69.38 5.65.62 6.48.82 2.74 3.71 3.66 6.38 3.36.14-.02.28-.04.42-.06-.14.02-.28.04-.42.06-3.91.58-7.39 2.01-2.83 7.08 5.01 5.19 6.87-1.11 7.83-4.31.95 3.2 2.05 9.27 7.73 4.31 4.27-4.31 1.17-6.5-2.74-7.08a8.74 8.74 0 0 1-.42-.06c.14.02.28.04.42.06 2.67.3 5.57-.63 6.38-3.36.25-.83.62-5.79.62-6.48 0-.69-.14-1.86-.9-2.21-.66-.3-1.66-.62-4.3 1.24C16.05 4.75 13.09 8.69 12 10.8Z"/>`,
+  },
+  {
+    label: "Email",
+    href: "mailto:tanayvardhan@gmail.com",
+    svg: `<path fill="none" stroke="currentColor" stroke-width="2" d="M2.5 4.5h19v15h-19z"/><path fill="none" stroke="currentColor" stroke-width="2" d="m3 5 9 7.5L21 5"/>`,
+  },
+  {
+    label: "GitHub",
+    href: "https://github.com/tanayv",
+    svg: `<path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57l-.02-2.04c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.6-2.66-.31-5.47-1.34-5.47-5.94 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.37.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3"/>`,
+  },
+];
+---
+
+<header class:list={["mast", { "mast--home": home }]}>
+  {home ? <h1 class="mast__title">Tanay Vardhan</h1> : <a class="mast__name" href="/">Tanay Vardhan</a>}
+  <nav class="nav" aria-label="Site">
+  <ul class="nav__links">
+    <li><a href="/photography" aria-current={here("/photography")}>Photography</a></li>
+    <li class="nav__work" data-work>
+      <button type="button" aria-expanded="false" aria-controls="nav-work" aria-current={here("/turkbox") ? "true" : undefined}>
+        Work
+        <svg class="nav__caret" viewBox="0 0 10 6" width="9" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <div class="nav__menu" id="nav-work" hidden data-field="swell">
+        <canvas class="nav__art" aria-hidden="true"></canvas>
+        <ul>
+          <li>
+            <a href="/turkbox" aria-current={here("/turkbox")}>Turkbox <span class="mono">2018–20</span></a>
+          </li>
+          <li><span class="nav__soon" aria-disabled="true">PayPal <span class="mono">Soon</span></span></li>
+        </ul>
+      </div>
+    </li>
+  </ul>
+  <ul class="nav__social">
+    {
+      socials.map((s) => (
+        <li>
+          <a href={s.href} aria-label={s.label} title={s.label} rel={s.href.startsWith("http") ? "me noopener" : undefined}>
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" set:html={s.svg} />
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  </nav>
+</header>
+
+<script>
+  import { glyphStrip, FIELDS } from "../scripts/glyphstrip";
+  // The Work menu: click (or hover, with a mouse) to open; Escape, a click
+  // outside, or tabbing away closes it.
+  for (const root of document.querySelectorAll<HTMLElement>("[data-work]")) {
+    const btn = root.querySelector("button")!;
+    const menu = root.querySelector<HTMLElement>(".nav__menu")!;
+    // the menu's glyph art runs only while it's open, and quickens while an
+    // item is under the pointer
+    const field = FIELDS[(menu.dataset.field as keyof typeof FIELDS) ?? "totem"] ?? FIELDS.totem;
+    const art = glyphStrip(menu.querySelector("canvas")!, field);
+    for (const a of menu.querySelectorAll("a, .nav__soon")) {
+      a.addEventListener("pointerenter", () => art.excite(1));
+      a.addEventListener("pointerleave", () => art.excite(0));
+      a.addEventListener("focus", () => art.excite(1));
+      a.addEventListener("blur", () => art.excite(0));
+    }
+    let closeTimer = 0;
+    let byHover = false; // opened by the pointer arriving; the click that follows keeps it open
+    const set = (open: boolean) => {
+      clearTimeout(closeTimer);
+      if (open === !menu.hidden) return;
+      btn.setAttribute("aria-expanded", String(open));
+      menu.hidden = !open;
+      if (open) art.start();
+      else art.stop();
+    };
+    const isOpen = () => btn.getAttribute("aria-expanded") === "true";
+    btn.addEventListener("click", () => {
+      if (byHover && isOpen()) byHover = false;
+      else set(!isOpen());
+    });
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        set(true);
+        menu.querySelector<HTMLElement>("a")?.focus();
+      }
+    });
+    root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && isOpen()) {
+        set(false);
+        btn.focus();
+      }
+    });
+    root.addEventListener("focusout", (e) => {
+      if (!root.contains(e.relatedTarget as Node)) set(false);
+    });
+    document.addEventListener("click", (e) => {
+      if (!root.contains(e.target as Node)) set(false);
+    });
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    root.addEventListener("pointerenter", (e) => {
+      if (fine.matches && e.pointerType === "mouse" && !isOpen()) {
+        byHover = true;
+        set(true);
+      }
+    });
+    root.addEventListener("pointerleave", (e) => {
+      if (fine.matches && e.pointerType === "mouse") {
+        byHover = false;
+        closeTimer = window.setTimeout(() => set(false), 320);
+      }
+    });
+  }
+</script>
+
+<style>
+  .mast {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 32px;
+    row-gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #d8d6cf;
+    margin-bottom: clamp(40px, 8vh, 72px);
+  }
+  .mast--home {
+    margin-bottom: 30px;
+  }
+  /* the name is the same size on every page: a step above the nav, well
+     below the page titles */
+  .mast__title,
+  .mast__name {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 22px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    text-decoration: none;
+    white-space: nowrap;
+    margin: 0;
+  }
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--ink-2);
+  }
+  .nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .nav__links,
+  .nav__social {
+    display: flex;
+    align-items: center;
+  }
+  .nav__links {
+    gap: 22px;
+  }
+  .nav__social {
+    gap: 14px;
+  }
+  .nav a,
+  .nav button {
+    color: inherit;
+    text-decoration: none;
+  }
+  .nav__links a,
+  .nav__work > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+    font: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .nav__links a:hover,
+  .nav__work > button:hover,
+  .nav__social a:hover,
+  .nav [aria-current="page"],
+  .nav__work > button[aria-current],
+  .nav__work > button[aria-expanded="true"] {
+    color: var(--ink);
+  }
+  .nav__links > li > [aria-current="page"],
+  .nav__work > button[aria-current] {
+    text-decoration: underline;
+    text-underline-offset: 7px;
+    text-decoration-thickness: 1px;
+  }
+  .nav__caret {
+    transition: transform 160ms ease;
+  }
+  [aria-expanded="true"] > .nav__caret {
+    transform: rotate(180deg);
+  }
+  .nav__social a {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin: -6px;
+  }
+  .nav__social svg {
+    display: block;
+  }
+
+  .nav__work {
+    position: relative;
+  }
+  .nav__menu {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 10px);
+    right: -18px;
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    width: 316px;
+    background: var(--bg);
+    border: 1px solid var(--ink);
+  }
+  .nav__menu[hidden] {
+    display: none;
+  }
+  .nav__menu ul {
+    padding: 10px 0;
+    align-self: center;
+  }
+  /* the strip of glyph art down the left (see src/scripts/glyphstrip.ts) */
+  .nav__art {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 132px;
+    border-right: 1px solid var(--ink);
+  }
+  .nav__menu:not([hidden]) {
+    animation: menu-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .nav__menu:not([hidden]) li {
+    animation: item-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .nav__menu:not([hidden]) li:nth-child(2) {
+    animation-delay: 50ms;
+  }
+  @keyframes menu-in {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes item-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  /* A bridge over the gap between Work and its menu, so the pointer can
+     travel down into it. It hangs off the list item, not the menu: the
+     menu's reveal clips everything outside its own box. */
+  .nav__work::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: -18px;
+    width: 316px;
+    height: 14px;
+    display: none;
+  }
+  .nav__work:has(> [aria-expanded="true"])::after {
+    display: block;
+  }
+  .nav__menu a,
+  .nav__soon {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 8px;
+    padding: 13px 12px;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .nav__menu .mono {
+    color: var(--ink-3);
+  }
+  .nav__menu a:hover,
+  .nav__menu a:focus-visible {
+    background: var(--ink);
+    color: #fdfdfb;
+    outline: none;
+  }
+  .nav__menu a:hover .mono,
+  .nav__menu a:focus-visible .mono {
+    color: #b9b6ae;
+  }
+  .nav__soon {
+    color: var(--ink-3);
+    cursor: default;
+  }
+
+  @media (max-width: 620px) {
+    /* the menu spans the nav row rather than hanging off Work, so it stays
+       on screen when the nav sits at the left */
+    .nav {
+      position: relative;
+    }
+    .nav__work {
+      position: static;
+    }
+    .nav__menu,
+    .nav__work::after {
+      left: 0;
+      right: 0;
+      width: auto;
+    }
+    .nav,
+    .nav__links {
+      gap: 16px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav__caret {
+      transition: none;
+    }
+    .nav__menu:not([hidden]),
+    .nav__menu:not([hidden]) li {
+      animation: none;
+    }
+  }
+</style>

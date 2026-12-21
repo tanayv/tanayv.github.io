@@ -54,13 +54,16 @@ export default function build(): SceneSetup {
     [0, -H], [0.045, -H], [0.045, -H + 0.08], [0.065, -H + 0.15], [0.03, -H + 0.28], [0.028, -0.16],
     [0.05, -0.06], [0.05, 0.06], [0.028, 0.16], [0.03, H - 0.28], [0.065, H - 0.15], [0.045, H - 0.08], [0.045, H], [0, H],
   ];
+  // Two posts, both on the near side: a third one behind the glass only
+  // printed as a stray bar through the bulbs.
   const postMat = tone({ base: 0.7, key: 0.95, ambient: 0.18, spec: 0.35, shine: 20 });
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2 + 0.3;
-    const p = new THREE.Mesh(lathe(postProf, 14), postMat);
+  const postGeo = lathe(postProf, 14);
+  for (const a of [0.3, 0.3 + (2 * Math.PI) / 3]) {
+    const p = new THREE.Mesh(postGeo, postMat);
     p.position.set(Math.cos(a) * 0.61, 0, Math.sin(a) * 0.61);
     turn.add(p);
   }
+  const cp = new THREE.Vector3();
 
   // ---- coin slots, in the "gravity frame" (upper bulb is +y): one neat
   // stack per bulb, which reads as "coins" even at a few cells across
@@ -158,8 +161,11 @@ export default function build(): SceneSetup {
     },
     update(f, u) {
       castShadow(u, f, camera, new THREE.Vector3(0, -H - 0.2, 0), 0.95, 0.95);
+      // the guilloché turns round the glass's centre
+      cp.set(0, 0, 0).project(camera);
+      u.uBgB.value.set((cp.x * 0.5 + 0.5) * f.gridW, (1 - (cp.y * 0.5 + 0.5)) * f.gridH, 1, 0);
       // rock rather than spin, so no post ever stands in front of the coins
-      // (posts then sit at 30°, 150° and straight behind)
+      // (the two posts then sit at 30° and 150°, either side of the glass)
       spin += f.dt;
       root.rotation.y = -0.2236 + Math.sin(spin * 0.35) * 0.3 + f.px * 0.2;
       root.rotation.x = 0.05 + f.py * 0.05;
@@ -186,7 +192,7 @@ export default function build(): SceneSetup {
         } else {
           spawnClock -= f.dt;
           if (spawnClock <= 0 && uppers > 0) {
-            spawnClock = f.hovering ? 0.3 : 0.9;
+            spawnClock = f.hovering ? 0.45 : 0.9;
             // the bottom coin drops through the neck; the stack settles
             const c = coins.find((c) => c.where === "upper" && c.slot === 0)!;
             for (const o of coins) {
@@ -195,7 +201,7 @@ export default function build(): SceneSetup {
               o.from.copy(o.mesh.position);
               o.fromRot.copy(o.mesh.rotation);
               o.t = 0;
-              o.dur = 0.3;
+              o.dur = 0.5; // slow enough that the striped stack doesn't strobe
             }
             const target = count("lower") + count("falling");
             c.from.copy(c.mesh.position);
@@ -221,7 +227,10 @@ export default function build(): SceneSetup {
           const p = c.from.clone().lerp(neckP, k1);
           p.lerp(tgt.p, k2);
           c.mesh.position.copy(p);
-          c.mesh.rotation.set(c.fromRot.x + c.t * 5, c.fromRot.y + c.t * 2, c.fromRot.z + c.t * 3);
+          // tip and wobble down rather than tumble: a coin flipping face to
+          // edge every frame only reads as flicker
+          const tip = Math.sin(c.t * Math.PI);
+          c.mesh.rotation.set(c.fromRot.x + tip * 0.55, c.fromRot.y + c.t * 0.8, c.fromRot.z + tip * 0.3);
           if (c.t >= 1) {
             c.where = "lower";
             place(c);

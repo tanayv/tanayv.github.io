@@ -36,6 +36,8 @@ export type ToneOpts = {
   mosaic?: number;
   /** ink the rim of geometry that carries an aEdge attribute (0 centre, 1 edge) */
   edgeInk?: number;
+  /** albedo multiplier texture (red channel), sampled by uv */
+  map?: THREE.Texture;
 };
 
 const VERT = /* glsl */ `
@@ -44,10 +46,12 @@ varying vec3 vN;
 varying vec3 vV;
 varying vec3 vObj;
 varying float vEdge;
+varying vec2 vUv;
 attribute float aEdge;
 void main() {
   vObj = position;
   vEdge = aEdge;
+  vUv = uv;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vec4 mvPosition = mv;
   #include <clipping_planes_vertex>
@@ -62,6 +66,10 @@ const FRAG = /* glsl */ `
 uniform float uId;
 uniform float base, key, ambient, spec, shine, rim, grain, grainScale, ridges, ridgeFreq, facets, uTime, flatShade, vein, mosaic, edgeInk;
 varying float vEdge;
+varying vec2 vUv;
+#ifdef USE_TMAP
+uniform sampler2D tMap;
+#endif
 uniform int ridgeAxis;
 varying vec3 vN;
 varying vec3 vV;
@@ -92,6 +100,9 @@ void main() {
   float d1 = max(dot(N, L1), 0.0);
   float d2 = max(dot(N, L2), 0.0);
   float alb = base;
+  #ifdef USE_TMAP
+  alb *= texture2D(tMap, vUv).r;
+  #endif
   if (grain > 0.0) alb *= 1.0 - grain * vnoise(vObj * grainScale);
   if (ridges > 0.0) {
     float c = ridgeAxis == 0 ? vObj.x : (ridgeAxis == 1 ? vObj.y : (ridgeAxis == 2 ? vObj.z : atan(vObj.z, vObj.x) / 6.2831853));
@@ -137,8 +148,12 @@ export const sharedTime = { value: 0 };
 // outline the boundary between two touching objects even when their depth
 // and tone are nearly the same (overlapping leaves). Clone a material to
 // give a mesh its own id.
+// Ids up to ~0.72 are plain; 0.78..0.98 are reserved for objects that the
+// glyph pass may print in colour (see `tinted`).
 let nextId = 1;
-export const newId = () => ((nextId++ * 37) % 251 + 2) / 255;
+export const newId = () => ((nextId++ * 37) % 181 + 2) / 255;
+let nextTint = 1;
+const newTintId = () => (200 + ((nextTint++ * 13) % 50)) / 255;
 
 export function tone(o: ToneOpts = {}): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -147,6 +162,7 @@ export function tone(o: ToneOpts = {}): THREE.ShaderMaterial {
     side: o.side ?? THREE.FrontSide,
     clipping: !!o.clip,
     clippingPlanes: o.clip ?? null,
+    defines: o.map ? { USE_TMAP: "" } : {},
     uniforms: {
       base: { value: o.base ?? 0.8 },
       key: { value: o.key ?? 0.85 },
@@ -163,11 +179,20 @@ export function tone(o: ToneOpts = {}): THREE.ShaderMaterial {
       vein: { value: o.vein ?? 0 },
       mosaic: { value: o.mosaic ?? 0 },
       edgeInk: { value: o.edgeInk ?? 0 },
+      tMap: { value: o.map ?? null },
       flatShade: { value: o.flat ? 1 : 0 },
       uTime: sharedTime,
       uId: { value: newId() },
     },
   });
+}
+
+/** Same look, new id in the tintable range: the glyph pass prints it in
+ *  cTint as `uTint` rises (each object on its own schedule). */
+export function tinted(m: THREE.ShaderMaterial) {
+  const c = withId(m);
+  c.uniforms.uId = { value: newTintId() };
+  return c;
 }
 
 /** Same look, new id. */

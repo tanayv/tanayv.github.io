@@ -1,12 +1,12 @@
 import * as THREE from "three";
-import { POST_FRAG, POST_VERT } from "./post.glsl";
+import { CELL_FRAG, POST_FRAG, POST_VERT } from "./post.glsl";
 import { sharedTime } from "./materials";
 
 // Tones are authored as plain 0..1 numbers and printed as-is.
 THREE.ColorManagement.enabled = false;
 
-export type Bg = "paper" | "sea" | "film" | "track" | "tiles" | "ledger";
-const BG_ID: Record<Bg, number> = { paper: 0, sea: 1, film: 2, track: 3, tiles: 4, ledger: 5 };
+export type Bg = "paper" | "sea" | "film" | "track" | "tiles" | "ledger" | "orbit" | "halftone";
+const BG_ID: Record<Bg, number> = { paper: 0, sea: 1, film: 2, track: 3, tiles: 4, ledger: 5, orbit: 6, halftone: 7 };
 
 export type Frame = {
   t: number;
@@ -43,6 +43,12 @@ export type SceneSetup = {
   onEnter?: () => void;
   /** how much faster the background drifts on hover */
   rush?: number;
+  /** tone change a cell absorbs before its glyph moves (anti-flicker); 0 = off */
+  hold?: number;
+  /** overrides rush: the background's drift rate this frame (1 = idle) */
+  speed?: () => number;
+  /** attach scene-owned DOM (labels) and input; `wake` restarts a paused loop */
+  mount?: (host: HTMLElement, wake: () => void) => void;
 };
 
 export type PostUniforms = {
@@ -50,6 +56,8 @@ export type PostUniforms = {
   uBgA: { value: THREE.Vector4 };
   uBgB: { value: THREE.Vector4 };
   uFlash: { value: number };
+  /** 0..1: how far tinted objects (see `tinted()`) have turned colour */
+  uTint: { value: number };
 };
 
 const PALETTE = {
@@ -59,9 +67,17 @@ const PALETTE = {
   cFaint: "#e3e2dd",
   cMid: "#c3c1bb",
   cDeep: "#8f8d87",
+  // leaves: each one lands somewhere between a deep emerald and a sappy
+  // yellow-green, so the plant isn't a single flat colour
+  cTint: "#1c5e2e",
+  cTint2: "#4c8a1c",
+  cTintPaper: "#d9ebd1",
+  cTintPaper2: "#e8f0c6",
 };
 
 const RAW = typeof location !== "undefined" && location.search.includes("raw");
+/** debug: ?nohold turns the anti-flicker cell memory off, for comparison */
+const NOHOLD = typeof location !== "undefined" && location.search.includes("nohold");
 const SS = RAW ? 8 : 3;
 /** CSS px per art pixel */
 const UNIT_CSS = 1;
@@ -95,8 +111,35 @@ export function mountArt(
   rt.depthTexture = new THREE.DepthTexture(4, 4);
   rt.depthTexture.type = THREE.UnsignedIntType;
 
+  // per-cell held tone, ping-ponged (see CELL_FRAG)
+  const cellRT = () =>
+    new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+  let cellA = cellRT();
+  let cellB = cellRT();
+  const cellMat = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3,
+    vertexShader: POST_VERT,
+    fragmentShader: CELL_FRAG,
+    uniforms: {
+      tTone: { value: rt.texture },
+      tDepth: { value: rt.depthTexture },
+      tPrev: { value: cellB.texture },
+      uSS: { value: SS },
+      uReset: { value: 1 },
+      uHold: { value: NOHOLD ? 0 : (setup.hold ?? 0.05) },
+    },
+    depthTest: false,
+    depthWrite: false,
+  });
+  const cellScene = new THREE.Scene();
+  const cellQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cellMat);
+  cellQuad.frustumCulled = false;
+  cellScene.add(cellQuad);
+  let resetFrames = 2;
+
   const uniforms: Record<string, { value: unknown }> & PostUniforms = {
     tTone: { value: rt.texture },
+    tCell: { value: cellA.texture },
     tDepth: { value: rt.depthTexture },
     uRes: { value: new THREE.Vector2() },
     uUnit: { value: 1 },
@@ -108,6 +151,7 @@ export function mountArt(
     uTime: { value: 0 },
     uHover: { value: 0 },
     uFlash: { value: 0 },
+    uTint: { value: 0 },
     uBg: { value: BG_ID[setup.bg] },
     uBgA: { value: new THREE.Vector4(...(setup.bgA ?? [0, 0, 0, 1.5])) },
     uBgB: { value: new THREE.Vector4() },
@@ -159,6 +203,9 @@ export function mountArt(
     const ox = Math.floor((W - cols * cell) / 2);
     const oy = Math.floor((H - rows * cell) / 2);
     rt.setSize(cols * SS, rows * SS);
+    cellA.setSize(cols, rows);
+    cellB.setSize(cols, rows);
+    resetFrames = 2;
     uniforms.uRes.value = new THREE.Vector2(W, H);
     (uniforms.uUnit as { value: number }).value = unit;
     (uniforms.uGrid as { value: unknown }).value = [cols, rows];
@@ -227,7 +274,7 @@ export function mountArt(
     px += (tpx - px) * kp;
     py += (tpy - py) * kp;
 
-    if (!still) phase += dt * (1 + hover * (setup.rush ?? 0));
+    if (!still) phase += dt * (setup.speed ? setup.speed() : 1 + hover * (setup.rush ?? 0));
     (uniforms.uPhase as { value: number }).value = phase;
     sharedTime.value = t;
     (uniforms.uTime as { value: number }).value = t;
@@ -238,6 +285,14 @@ export function mountArt(
     renderer.setClearColor(CLEAR, 1);
     renderer.clear();
     renderer.render(scene, camera);
+    // hold each cell's tone against last frame's, then print
+    cellMat.uniforms.tPrev.value = cellB.texture;
+    cellMat.uniforms.uReset.value = resetFrames > 0 ? 1 : 0;
+    if (resetFrames > 0) resetFrames--;
+    renderer.setRenderTarget(cellA);
+    renderer.render(cellScene, quadCam);
+    (uniforms.tCell as { value: THREE.Texture }).value = cellA.texture;
+    [cellA, cellB] = [cellB, cellA];
     renderer.setRenderTarget(null);
     renderer.render(quadScene, quadCam);
 
@@ -249,12 +304,16 @@ export function mountArt(
       raf = requestAnimationFrame(frame);
     }
   }
+  setup.mount?.(host, wake);
   wake();
 
   return () => {
     cancelAnimationFrame(raf);
     io.disconnect();
     ro.disconnect();
+    rt.dispose();
+    cellA.dispose();
+    cellB.dispose();
     renderer.dispose();
   };
 }

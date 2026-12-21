@@ -1,35 +1,38 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import ArtCard from "../components/ArtCard.astro";
+import SiteNav from "../components/SiteNav.astro";
+import SiteFoot from "../components/SiteFoot.astro";
 ---
 
 <Layout>
   <main class="wrap home">
+    <SiteNav home />
     <header class="intro">
-      <h1>Tanay Vardhan</h1>
       <p>
-        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere erat a ante venenatis dapibus, posuere
-        velit aliquet. Donec ullamcorper nulla non metus auctor fringilla, vestibulum id ligula porta felis euismod
-        semper.
+        I’m an engineer at{" "}
+        <a href="https://www.shepherdinsurance.com/" target="_blank" rel="noreferrer">Shepherd</a>, where I work on
+        infrastructure to automate and scale underwriting for commercial insurance. Previously, I worked on{" "}
+        <a href="https://www.paypal.com/us/digital-wallet/ways-to-pay/buy-now-pay-later" target="_blank" rel="noreferrer"
+          >PayPal’s Buy Now, Pay Later</a
+        >{" "}
+        products, and before that, I founded <a href="/turkbox">Turkbox</a>.
       </p>
       <p>
-        Cras mattis consectetur purus sit amet fermentum. Maecenas faucibus mollis interdum, nullam quis risus eget urna
-        mollis ornare vel eu leo. Aenean lacinia bibendum nulla sed consectetur.
+        My interests span software craft, interface design, technology for journalism, and more recently, agent
+        accuracy and auditability in highly regulated industries.
       </p>
     </header>
 
     <section class="bento" aria-label="Sections">
       <ArtCard class="b-plant" scene="plant" alt="A pothos in a mirrored planter, hanging in front of an empty picture frame." />
-      <ArtCard class="b-darkroom" scene="camera" label="Darkroom" href="/darkroom" alt="A 35mm film camera." />
-      <ArtCard class="b-turkbox" scene="rod" label="Turkbox" href="/turkbox" alt="A fishing rod reeling a mouse cursor out of the sea." />
+      <ArtCard class="b-photography" scene="camera" label="Photography" href="/photography" alt="A 35mm film camera." />
+      <ArtCard class="b-turkbox" scene="news" label="Turkbox" href="/turkbox" alt="A folded newspaper locked shut with a padlock that springs open to unfold it." />
       <ArtCard class="b-playground" scene="car" label="Playground" soon alt="A Formula 1 car." />
       <ArtCard class="b-paypal" scene="hourglass" label="PayPal" soon alt="An hourglass trickling coins instead of sand." />
     </section>
 
-    <footer class="foot mono">
-      <span>© 2026</span>
-      <a href="https://github.com/tanayv">GitHub</a>
-    </footer>
+    <SiteFoot />
   </main>
 
   <script>
@@ -39,7 +42,7 @@ import ArtCard from "../components/ArtCard.astro";
       camera: () => import("../art/scenes/camera"),
       car: () => import("../art/scenes/car"),
       hourglass: () => import("../art/scenes/hourglass"),
-      rod: () => import("../art/scenes/rod"),
+      news: () => import("../art/scenes/news"),
     } as const;
     for (const host of document.querySelectorAll<HTMLElement>("[data-scene]")) {
       const key = host.dataset.scene as keyof typeof scenes;
@@ -51,73 +54,61 @@ import ArtCard from "../components/ArtCard.astro";
 
 <style>
   .home {
-    padding-block: clamp(56px, 12vh, 120px) 56px;
+    padding-block: clamp(48px, 10vh, 96px) 56px;
   }
   .intro {
     max-width: var(--measure);
     margin-bottom: 30px;
   }
-  h1 {
-    font-family: var(--serif);
-    font-weight: 400;
-    font-size: 40px;
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    font-variation-settings: "opsz" 72;
-    margin: 0 0 22px;
-  }
   .intro p {
     margin: 0 0 14px;
     color: var(--ink-2);
   }
+  .intro a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: #c9c6bf;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 160ms ease;
+  }
+  .intro a:hover {
+    text-decoration-color: var(--ink);
+  }
+  /* An uneven bento inside a clean rectangle: a pinwheel on a 24 x 19 grid
+     of near-square tracks. Four cards wind round a centre card, so no gutter
+     runs all the way across or down. */
   .bento {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    grid-template-rows: repeat(19, minmax(0, 1fr));
+    aspect-ratio: 24 / 19;
     gap: 10px;
   }
-  .bento > :global(.card) {
-    aspect-ratio: 1;
-  }
   .bento > :global(.b-plant) {
-    grid-column: 1 / span 2;
-    grid-row: 1 / span 2;
+    grid-area: 1 / 1 / 14 / 13;
   }
-  .bento > :global(.b-darkroom) {
-    grid-column: 3;
-    grid-row: 1;
+  .bento > :global(.b-photography) {
+    grid-area: 1 / 13 / 8 / 25;
   }
   .bento > :global(.b-turkbox) {
-    grid-column: 3;
-    grid-row: 2;
-  }
-  .bento > :global(.b-playground) {
-    grid-column: 1 / span 2;
-    grid-row: 3;
-    aspect-ratio: auto;
+    grid-area: 8 / 13 / 14 / 19;
   }
   .bento > :global(.b-paypal) {
-    grid-column: 3;
-    grid-row: 3;
+    grid-area: 8 / 19 / 20 / 25;
   }
-  .foot {
-    display: flex;
-    gap: 18px;
-    margin-top: 36px;
-    color: var(--ink-3);
-  }
-  .foot a {
-    text-decoration: none;
-  }
-  .foot a:hover {
-    color: var(--ink);
+  .bento > :global(.b-playground) {
+    grid-area: 14 / 1 / 20 / 19;
   }
   @media (max-width: 620px) {
     .bento {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: none;
+      aspect-ratio: auto;
     }
     .bento > :global(.card) {
-      grid-column: auto !important;
-      grid-row: auto !important;
+      grid-area: auto !important;
+      aspect-ratio: 1;
     }
     .bento > :global(.b-plant),
     .bento > :global(.b-playground),
@@ -127,9 +118,6 @@ import ArtCard from "../components/ArtCard.astro";
     .bento > :global(.b-playground),
     .bento > :global(.b-paypal) {
       aspect-ratio: 2 / 1;
-    }
-    h1 {
-      font-size: 34px;
     }
   }
 </style>
