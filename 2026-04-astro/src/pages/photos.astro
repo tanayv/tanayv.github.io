@@ -1,0 +1,980 @@
+---
+import type { ImageMetadata } from "astro";
+import { Picture } from "astro:assets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const newfoundlandPhotos = import.meta.glob<{ default: ImageMetadata }>(
+  "../images/photos/newfoundland/*.{jpg,jpeg,JPG,JPEG}",
+  { eager: true }
+);
+
+// Varied exposure stamps — rebate text gets rotated through these.
+const exposures = [
+  "f/5.6 · 1/125",
+  "f/8 · 1/250",
+  "f/4 · 1/60",
+  "f/5.6 · 1/500",
+  "f/11 · 1/125",
+  "f/2.8 · 1/30",
+  "f/8 · 1/1000",
+  "f/5.6 · 1/250",
+  "f/4 · 1/125",
+  "f/11 · 1/500",
+  "f/5.6 · 1/60",
+  "f/8 · 1/125",
+];
+
+const rolls = [
+  {
+    id: "newfoundland",
+    label: "Newfoundland",
+    year: "2024",
+    film: "Kodak Gold 200",
+    filmCode: "KODAK GOLD 200",
+    photos: Object.entries(newfoundlandPhotos)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([, mod]) => mod.default),
+  },
+];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<BaseLayout title="Photos — Tanay Vardhan" description="35mm film photography by Tanay Vardhan.">
+
+  <noscript>
+    <style>
+      .canister-btn { pointer-events: none; }
+      .canister-btn__hint { display: none; }
+      .reel { grid-template-rows: 1fr !important; }
+      .reel__inner { overflow: visible; }
+      .frame { opacity: 1 !important; transform: none !important; }
+      .reel__controls { display: none; }
+      .reel__scroller { scroll-snap-type: none; }
+    </style>
+  </noscript>
+
+  <nav class="nav">
+    <a href="/" class="nav__close" aria-label="Home">&times;</a>
+    <a href="/" class="nav__title">Tanay Vardhan</a>
+    <div class="nav__links">
+      <a href="/writing">Writing</a>
+      <a href="/photos" aria-current="page">Photos</a>
+    </div>
+  </nav>
+
+  <main class="main main--photos" id="main">
+
+    {rolls.map((roll) => (
+      <section class="roll" data-roll-id={roll.id}>
+
+        <!-- ═══ Canister trigger ═══ -->
+        <button class="canister-btn" data-roll-id={roll.id} aria-label={`Unroll ${roll.label}`} aria-expanded="false" aria-controls={`reel-${roll.id}`}>
+          <div class="canister-rotator" data-rotator={roll.id}>
+            <svg viewBox="0 0 230 110" xmlns="http://www.w3.org/2000/svg" class="canister-svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="bodyG" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.12)"/>
+                  <stop offset="50%" stop-color="rgba(255,255,255,0)"/>
+                  <stop offset="100%" stop-color="rgba(0,0,0,0.18)"/>
+                </linearGradient>
+                <linearGradient id="labelG" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.18)"/>
+                  <stop offset="100%" stop-color="rgba(0,0,0,0.12)"/>
+                </linearGradient>
+                <linearGradient id="capG" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.1)"/>
+                  <stop offset="100%" stop-color="rgba(0,0,0,0.15)"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Spool fork -->
+              <rect x="18" y="0" width="26" height="8" rx="2.5" fill="#3a3a3a"/>
+              <rect x="18" y="0" width="26" height="8" rx="2.5" fill="url(#capG)"/>
+              <rect x="24" y="1" width="4" height="5" rx="1" fill="#555"/>
+              <rect x="34" y="1" width="4" height="5" rx="1" fill="#555"/>
+
+              <!-- Top flange -->
+              <rect x="3" y="6" width="56" height="8" rx="2" fill="#2e2e2e"/>
+              <rect x="3" y="6" width="56" height="8" rx="2" fill="url(#capG)"/>
+
+              <!-- Upper body -->
+              <rect x="9" y="12" width="44" height="14" fill="var(--film-body)"/>
+              <rect x="9" y="12" width="44" height="14" fill="url(#bodyG)"/>
+
+              <g opacity="0.18">
+                <rect x="14" y="15" width="1.5" height="8" fill="#bbb"/>
+                <rect x="18" y="15" width="1" height="8" fill="#bbb"/>
+                <rect x="21" y="15" width="2.5" height="8" fill="#bbb"/>
+                <rect x="26" y="15" width="1" height="8" fill="#bbb"/>
+                <rect x="29" y="15" width="1.5" height="8" fill="#bbb"/>
+              </g>
+
+              <!-- Gold label -->
+              <rect x="9" y="24" width="44" height="46" fill="#e8920a"/>
+              <rect x="9" y="24" width="44" height="46" fill="url(#labelG)"/>
+              <rect x="9" y="24" width="44" height="3.5" fill="var(--hot)"/>
+              <rect x="9" y="27.5" width="44" height="0.6" fill="rgba(255,220,100,0.2)"/>
+
+              <text x="31" y="42" text-anchor="middle" dominant-baseline="middle"
+                    font-family="'Arial Black',sans-serif" font-size="9" font-weight="900"
+                    fill="white" letter-spacing="1.5">KODAK</text>
+              <text x="31" y="54" text-anchor="middle" dominant-baseline="middle"
+                    font-family="Arial,sans-serif" font-size="5" font-weight="700"
+                    fill="rgba(255,255,255,0.85)" letter-spacing="1">GOLD 200</text>
+
+              <rect x="9" y="66" width="44" height="3.5" fill="var(--hot)" opacity="0.6"/>
+
+              <!-- Lower body -->
+              <rect x="9" y="68" width="44" height="14" fill="var(--film-body)"/>
+              <rect x="9" y="68" width="44" height="14" fill="url(#bodyG)"/>
+
+              <g opacity="0.06" stroke="#aaa" stroke-width="0.5">
+                <line x1="17" y1="68" x2="17" y2="82"/>
+                <line x1="23" y1="68" x2="23" y2="82"/>
+                <line x1="29" y1="68" x2="29" y2="82"/>
+                <line x1="35" y1="68" x2="35" y2="82"/>
+                <line x1="41" y1="68" x2="41" y2="82"/>
+                <line x1="47" y1="68" x2="47" y2="82"/>
+              </g>
+
+              <rect x="9" y="80" width="44" height="8" rx="2" fill="#2e2e2e"/>
+              <rect x="9" y="80" width="44" height="8" rx="2" fill="url(#capG)"/>
+              <rect x="3" y="86" width="56" height="8" rx="2" fill="#2e2e2e"/>
+              <rect x="3" y="86" width="56" height="8" rx="2" fill="url(#capG)"/>
+              <rect x="18" y="92" width="26" height="6" rx="2" fill="#3a3a3a"/>
+
+              <!-- ═══ Film leader (the bit that's already pulled out) ═══ -->
+              <path d="M53 18 H218 V76 Q218 94 200 94 H53 Z" fill="var(--film-body)"/>
+              <path d="M53 18 H218 V76 Q218 94 200 94 H53" fill="none" stroke="var(--film-edge)" stroke-width="1"/>
+
+              <g fill="var(--film-sprocket)">
+                <rect x="62"  y="22" width="5" height="3.5" rx="0.7"/>
+                <rect x="76"  y="22" width="5" height="3.5" rx="0.7"/>
+                <rect x="90"  y="22" width="5" height="3.5" rx="0.7"/>
+                <rect x="104" y="22" width="5" height="3.5" rx="0.7"/>
+                <rect x="118" y="22" width="5" height="3.5" rx="0.7"/>
+                <rect x="132" y="22" width="5" height="3.5" rx="0.7"/>
+                <rect x="146" y="22" width="5" height="3.5" rx="0.7"/>
+                <rect x="160" y="22" width="5" height="3.5" rx="0.7"/>
+                <rect x="174" y="22" width="5" height="3.5" rx="0.7"/>
+                <rect x="188" y="22" width="5" height="3.5" rx="0.7"/>
+                <rect x="202" y="22" width="5" height="3.5" rx="0.7"/>
+              </g>
+
+              <g fill="var(--film-sprocket)">
+                <rect x="62"  y="70" width="5" height="3.5" rx="0.7"/>
+                <rect x="76"  y="70" width="5" height="3.5" rx="0.7"/>
+                <rect x="90"  y="70" width="5" height="3.5" rx="0.7"/>
+                <rect x="104" y="70" width="5" height="3.5" rx="0.7"/>
+                <rect x="118" y="70" width="5" height="3.5" rx="0.7"/>
+                <rect x="132" y="70" width="5" height="3.5" rx="0.7"/>
+                <rect x="146" y="70" width="5" height="3.5" rx="0.7"/>
+                <rect x="160" y="70" width="5" height="3.5" rx="0.7"/>
+                <rect x="174" y="70" width="5" height="3.5" rx="0.7"/>
+                <rect x="188" y="70" width="5" height="3.5" rx="0.7"/>
+              </g>
+
+              <rect x="62" y="29" width="148" height="38" fill="rgba(255,255,255,0.025)" rx="1"/>
+
+              <g fill="var(--film-sprocket)">
+                <rect x="62"  y="86" width="5" height="3.5" rx="0.7"/>
+                <rect x="76"  y="86" width="5" height="3.5" rx="0.7"/>
+                <rect x="90"  y="86" width="5" height="3.5" rx="0.7"/>
+                <rect x="104" y="86" width="5" height="3.5" rx="0.7"/>
+                <rect x="118" y="86" width="5" height="3.5" rx="0.7"/>
+                <rect x="132" y="86" width="5" height="3.5" rx="0.7"/>
+                <rect x="146" y="86" width="5" height="3.5" rx="0.7"/>
+                <rect x="160" y="86" width="5" height="3.5" rx="0.7"/>
+                <rect x="174" y="86" width="5" height="3.5" rx="0.7"/>
+              </g>
+            </svg>
+          </div>
+
+          <span class="canister-btn__name">{roll.label}</span>
+          <span class="canister-btn__meta">{roll.film} · {roll.year}</span>
+          <span class="canister-btn__hint" data-hint={roll.id}>{roll.photos.length} frames — click to pull</span>
+        </button>
+
+        <!-- ═══ Reel (horizontal panorama) ═══ -->
+        <div
+          class="reel"
+          id={`reel-${roll.id}`}
+          data-reel-id={roll.id}
+          data-count={roll.photos.length}
+          aria-hidden="true"
+        >
+          <div class="reel__inner">
+
+            <!-- Rebate strip (top sprocket holes — moves with the film) -->
+            <div class="reel__sprockets reel__sprockets--top" aria-hidden="true"></div>
+
+            <!-- Scroll panorama -->
+            <div class="reel__scroller" data-scroller={roll.id} tabindex="0" role="region" aria-label={`${roll.label} reel — drag or arrow-key to pan`}>
+              <div class="reel__track" data-track={roll.id}>
+                {roll.photos.map((photo, i) => (
+                  <figure class="frame" style={`--fi: ${i};`} data-index={i}>
+                    <div class="frame__image">
+                      <Picture
+                        src={photo}
+                        formats={["avif", "webp"]}
+                        widths={[480, 768, 1200, 1440]}
+                        sizes="(max-width: 480px) 88vw, (max-width: 768px) 80vw, 640px"
+                        alt={`${roll.label} — frame ${i + 1}`}
+                        loading={i < 3 ? "eager" : "lazy"}
+                        decoding="async"
+                      />
+                    </div>
+                    <figcaption class="frame__rebate">
+                      <span class="frame__num">{pad(i + 1)}/{pad(roll.photos.length)}</span>
+                      <span class="frame__film">{roll.filmCode}</span>
+                      <span class="frame__exp">{exposures[i % exposures.length]}</span>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
+
+            <!-- Rebate strip (bottom sprocket holes) -->
+            <div class="reel__sprockets reel__sprockets--bottom" aria-hidden="true"></div>
+
+            <!-- Controls -->
+            <div class="reel__controls">
+              <div class="reel__position" data-position={roll.id} aria-live="polite">
+                <span class="reel__position-num" data-position-num>01</span>
+                <span class="reel__position-sep">/</span>
+                <span class="reel__position-total">{pad(roll.photos.length)}</span>
+              </div>
+
+              <div class="reel__progress" aria-hidden="true">
+                <div class="reel__progress-fill" data-progress={roll.id}></div>
+              </div>
+
+              <button
+                class="reel__sound"
+                data-sound-toggle
+                type="button"
+                aria-pressed="false"
+                aria-label="Toggle sprocket click sound"
+                title="Toggle sprocket click"
+              >
+                <span class="reel__sound-label">SND</span>
+                <span class="reel__sound-state" data-sound-state>OFF</span>
+              </button>
+
+              <button class="reel__rewind" data-roll-id={roll.id} type="button">
+                ← rewind
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+    ))}
+
+  </main>
+
+  <footer class="footer">
+    <a href="/">← back</a>
+  </footer>
+
+</BaseLayout>
+
+<style>
+/* ============================================================
+   PHOTOS PAGE — main width override
+   ============================================================ */
+.main--photos {
+  max-width: 1100px;
+  gap: 2rem;
+}
+
+/* ============================================================
+   ROLL
+   ============================================================ */
+.roll {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+/* ============================================================
+   CANISTER TRIGGER
+   ============================================================ */
+.canister-btn {
+  appearance: none;
+  border: 1.5px solid var(--border);
+  background: none;
+  cursor: pointer;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 2rem 1.75rem;
+  width: 100%;
+  transition: opacity 0.2s, border-color 0.3s;
+}
+
+.canister-btn:hover { opacity: 0.86; }
+.canister-btn:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 3px;
+}
+
+.canister-rotator {
+  width: 240px;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  transform-origin: 28% 50%;
+}
+
+.canister-svg {
+  width: 100%;
+  height: auto;
+}
+
+/* Subtle shudder on pull — ease-out-quart, no bounce */
+@keyframes canisterShudder {
+  0%   { transform: rotate(0deg)   translateX(0); }
+  18%  { transform: rotate(-1.4deg) translateX(-1px); }
+  36%  { transform: rotate(1.1deg)  translateX(1px); }
+  55%  { transform: rotate(-0.8deg) translateX(-0.5px); }
+  72%  { transform: rotate(0.5deg)  translateX(0.5px); }
+  100% { transform: rotate(0deg)   translateX(0); }
+}
+.canister-rotator.is-pulling {
+  animation: canisterShudder 0.9s cubic-bezier(0.165, 0.84, 0.44, 1) forwards;
+}
+
+.canister-btn__name {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  letter-spacing: var(--track-tight);
+  line-height: var(--lh-tight);
+}
+
+.canister-btn__meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  letter-spacing: var(--track-wide);
+  margin-top: 0.4rem;
+}
+
+.canister-btn__hint {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  letter-spacing: var(--track-wider);
+  text-transform: uppercase;
+  margin-top: 0.75rem;
+  transition: color 0.2s;
+}
+
+.canister-btn:hover .canister-btn__hint { color: var(--text); }
+
+.canister-btn.is-open {
+  border-bottom: none;
+  cursor: default;
+}
+.canister-btn.is-open .canister-btn__hint { display: none; }
+
+/* ============================================================
+   REEL — collapse/expand shell (grid-row trick, no layout anim)
+   ============================================================ */
+.reel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 1.1s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+.reel.is-active { grid-template-rows: 1fr; }
+
+.reel__inner {
+  overflow: hidden;
+  min-height: 0;
+  border: 1.5px solid var(--border);
+  border-top: none;
+  background: var(--film-body);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============================================================
+   REEL — sprocket rails (top & bottom)
+   Repeating gradient draws the rounded sprocket windows.
+   ============================================================ */
+.reel__sprockets {
+  height: 18px;
+  background-color: var(--film-body);
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      transparent 0 9px,
+      var(--film-sprocket) 9px 23px,
+      transparent 23px 32px
+    );
+  background-size: 32px 100%;
+  position: relative;
+}
+
+.reel__sprockets::before,
+.reel__sprockets::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: color-mix(in oklch, var(--surface-1) 8%, transparent);
+}
+.reel__sprockets::before  { top: 0; }
+.reel__sprockets::after   { bottom: 0; }
+
+.reel__sprockets--top    { border-bottom: 1px solid color-mix(in oklch, black 20%, transparent); }
+.reel__sprockets--bottom { border-top: 1px solid color-mix(in oklch, black 20%, transparent); }
+
+/* ============================================================
+   REEL — horizontal scroller
+   ============================================================ */
+.reel__scroller {
+  flex: 1 1 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  cursor: grab;
+  user-select: none;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  background: var(--film-body);
+  padding: 0;
+  /* Center-pad so first & last frames snap to middle */
+  scroll-padding-inline: 50%;
+  will-change: scroll-position;
+  /* Horizontal pan only — let page scroll vertically through it */
+  touch-action: pan-x pinch-zoom;
+  overscroll-behavior-x: contain;
+}
+.reel__scroller::-webkit-scrollbar { display: none; }
+
+.reel__scroller:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: -2px;
+}
+
+.reel__scroller.is-grabbing {
+  cursor: grabbing;
+  scroll-behavior: auto;
+}
+
+.reel__track {
+  display: flex;
+  gap: 0;
+  padding-inline: 50%; /* pad so first/last frames center-snap */
+  padding-block: 14px;
+  align-items: center;
+}
+
+/* ============================================================
+   FRAME
+   ============================================================ */
+.frame {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  width: clamp(260px, 62vw, 560px);
+  margin-inline: 10px;
+  opacity: 0;
+  transform: translateX(-40px) scale(0.96);
+  transition:
+    opacity   0.7s cubic-bezier(0.165, 0.84, 0.44, 1),
+    transform 0.9s cubic-bezier(0.165, 0.84, 0.44, 1);
+  transition-delay: calc(var(--fi, 0) * 0.09s + 0.35s);
+}
+
+.reel.is-active .frame {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+}
+
+/* Active frame gets a subtle lift when centered */
+.frame.is-centered .frame__image {
+  filter: none;
+}
+.frame:not(.is-centered) .frame__image {
+  filter: saturate(0.85) brightness(0.92);
+}
+.frame__image {
+  transition: filter 0.4s ease;
+}
+
+.frame__image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--film-body) 70%, black);
+  box-shadow:
+    0 1px 0 rgba(0,0,0,0.4) inset,
+    0 -1px 0 rgba(0,0,0,0.4) inset;
+}
+
+.frame__image picture { display: contents; }
+
+.frame__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Rebate — the printed edge of the film strip */
+.frame__rebate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 6px 4px 0;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: var(--track-wider);
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--surface-1) 55%, transparent);
+}
+
+.frame__num  { color: color-mix(in oklch, var(--hot-soft) 80%, transparent); font-weight: 700; }
+.frame__film { color: color-mix(in oklch, var(--surface-1) 70%, transparent); }
+.frame__exp  { color: color-mix(in oklch, var(--surface-1) 45%, transparent); }
+
+/* ============================================================
+   CONTROLS
+   ============================================================ */
+.reel__controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  background: color-mix(in oklch, var(--film-body) 85%, black);
+  border-top: 1px solid color-mix(in oklch, var(--surface-1) 10%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--track-wider);
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--surface-1) 60%, transparent);
+}
+
+.reel__position {
+  flex: 0 0 auto;
+  display: inline-flex;
+  gap: 0.15em;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in oklch, var(--surface-1) 75%, transparent);
+}
+.reel__position-num { color: var(--hot-soft); font-weight: 700; }
+
+.reel__progress {
+  flex: 1 1 auto;
+  height: 2px;
+  background: color-mix(in oklch, var(--surface-1) 10%, transparent);
+  position: relative;
+  overflow: hidden;
+}
+.reel__progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: var(--hot);
+  transition: width 0.15s linear;
+}
+
+.reel__sound,
+.reel__rewind {
+  appearance: none;
+  background: none;
+  border: 1px solid color-mix(in oklch, var(--surface-1) 22%, transparent);
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  padding: 0.45rem 0.75rem;
+  min-height: 36px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.reel__sound:hover,
+.reel__rewind:hover {
+  border-color: var(--hot-soft);
+  color: var(--hot-soft);
+}
+.reel__sound:focus-visible,
+.reel__rewind:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 2px;
+}
+
+.reel__sound[aria-pressed="true"] {
+  background: var(--hot);
+  border-color: var(--hot);
+  color: var(--surface-1);
+}
+.reel__sound[aria-pressed="true"]:hover {
+  background: var(--hot-deep);
+  border-color: var(--hot-deep);
+  color: var(--surface-1);
+}
+
+.reel__sound-label { opacity: 0.6; }
+.reel__sound-state { font-weight: 700; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 560px) {
+  .canister-rotator { width: 200px; }
+  .canister-btn { padding: 1.5rem 1rem 1.25rem; }
+
+  .reel__sprockets { height: 14px; background-size: 24px 100%; }
+  .reel__track { padding-block: 10px; }
+  .frame { margin-inline: 6px; }
+  .frame__rebate { font-size: 0.6rem; gap: 0.6rem; padding: 4px 2px 0; }
+  .frame__film { display: none; }
+
+  .reel__controls {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 0.7rem 0.8rem;
+  }
+  .reel__progress { order: 10; flex-basis: 100%; }
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .canister-rotator.is-pulling { animation: none; }
+
+  .reel {
+    grid-template-rows: 1fr;
+    transition: none;
+  }
+  .reel[aria-hidden="true"] { display: none; }
+
+  .frame {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .reel__scroller {
+    scroll-behavior: auto;
+    scroll-snap-type: none;
+  }
+
+  .frame:not(.is-centered) .frame__image { filter: none; }
+}
+</style>
+
+<script>
+  type ReelRefs = {
+    root: HTMLElement;
+    scroller: HTMLElement;
+    track: HTMLElement;
+    frames: HTMLElement[];
+    progress: HTMLElement;
+    positionNum: HTMLElement;
+  };
+
+  const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ─────────────────────────────────────────────────────────
+     Sprocket click — opt-in WebAudio
+     ───────────────────────────────────────────────────────── */
+  class SprocketClicker {
+    private ctx: AudioContext | null = null;
+    enabled = false;
+
+    async enable() {
+      if (!this.ctx) {
+        const Ctor = window.AudioContext || (window as any).webkitAudioContext;
+        if (!Ctor) return;
+        this.ctx = new Ctor();
+      }
+      if (this.ctx.state === "suspended") await this.ctx.resume();
+      this.enabled = true;
+    }
+
+    disable() { this.enabled = false; }
+
+    click(strength = 1) {
+      if (!this.enabled || !this.ctx) return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+
+      // Short noisy blip + woody click
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(1800, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.06);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.08 * strength, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    }
+  }
+
+  const clicker = new SprocketClicker();
+
+  /* ─────────────────────────────────────────────────────────
+     Reel setup
+     ───────────────────────────────────────────────────────── */
+  function setupReel(reel: HTMLElement): ReelRefs | null {
+    const id = reel.dataset.reelId!;
+    const scroller = reel.querySelector<HTMLElement>(`[data-scroller="${id}"]`);
+    const track = reel.querySelector<HTMLElement>(`[data-track="${id}"]`);
+    const progress = reel.querySelector<HTMLElement>(`[data-progress="${id}"]`);
+    const positionNum = reel.querySelector<HTMLElement>(`[data-position-num]`);
+    if (!scroller || !track || !progress || !positionNum) return null;
+
+    const frames = Array.from(track.querySelectorAll<HTMLElement>(".frame"));
+    return { root: reel, scroller, track, frames, progress, positionNum };
+  }
+
+  function pad2(n: number) { return String(n).padStart(2, "0"); }
+
+  function attachDragPan(refs: ReelRefs) {
+    const { scroller } = refs;
+    let isDown = false;
+    let startX = 0;
+    let startScroll = 0;
+    let velocityX = 0;
+    let lastX = 0;
+    let lastT = 0;
+    let rafId = 0;
+
+    scroller.addEventListener("pointerdown", (e) => {
+      // Let touch-action pan-x handle touch scrolling natively;
+      // capture mouse/pen for drag-inertia.
+      if (e.pointerType === "touch") return;
+      isDown = true;
+      scroller.classList.add("is-grabbing");
+      startX = e.clientX;
+      lastX = e.clientX;
+      lastT = performance.now();
+      startScroll = scroller.scrollLeft;
+      velocityX = 0;
+      scroller.setPointerCapture(e.pointerId);
+      cancelAnimationFrame(rafId);
+    });
+
+    scroller.addEventListener("pointermove", (e) => {
+      if (!isDown) return;
+      const dx = e.clientX - startX;
+      scroller.scrollLeft = startScroll - dx;
+      const now = performance.now();
+      const dt = Math.max(1, now - lastT);
+      velocityX = (e.clientX - lastX) / dt; // px per ms
+      lastX = e.clientX;
+      lastT = now;
+    });
+
+    const endDrag = (e: PointerEvent) => {
+      if (!isDown) return;
+      isDown = false;
+      scroller.classList.remove("is-grabbing");
+      try { scroller.releasePointerCapture(e.pointerId); } catch {}
+
+      // Inertia
+      let v = -velocityX * 18; // flip + amplify
+      const friction = 0.93;
+      const tick = () => {
+        if (Math.abs(v) < 0.2) {
+          // Let snap land softly
+          scroller.style.scrollBehavior = "";
+          snapToNearest(refs);
+          return;
+        }
+        scroller.scrollLeft += v;
+        v *= friction;
+        rafId = requestAnimationFrame(tick);
+      };
+      scroller.style.scrollBehavior = "auto";
+      rafId = requestAnimationFrame(tick);
+    };
+
+    scroller.addEventListener("pointerup", endDrag);
+    scroller.addEventListener("pointercancel", endDrag);
+  }
+
+  function snapToNearest(refs: ReelRefs) {
+    const { scroller, frames } = refs;
+    const center = scroller.scrollLeft + scroller.clientWidth / 2;
+    let best = frames[0];
+    let bestD = Infinity;
+    for (const f of frames) {
+      const mid = f.offsetLeft + f.offsetWidth / 2;
+      const d = Math.abs(mid - center);
+      if (d < bestD) { bestD = d; best = f; }
+    }
+    const mid = best.offsetLeft + best.offsetWidth / 2;
+    scroller.style.scrollBehavior = "smooth";
+    scroller.scrollLeft = mid - scroller.clientWidth / 2;
+  }
+
+  function attachKeyboard(refs: ReelRefs) {
+    const { scroller, frames } = refs;
+    scroller.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return;
+      e.preventDefault();
+      const current = currentFrameIndex(refs);
+      let target = current;
+      if (e.key === "ArrowLeft")  target = Math.max(0, current - 1);
+      if (e.key === "ArrowRight") target = Math.min(frames.length - 1, current + 1);
+      if (e.key === "Home")       target = 0;
+      if (e.key === "End")        target = frames.length - 1;
+      const f = frames[target];
+      const mid = f.offsetLeft + f.offsetWidth / 2;
+      scroller.style.scrollBehavior = "smooth";
+      scroller.scrollLeft = mid - scroller.clientWidth / 2;
+    });
+  }
+
+  function currentFrameIndex(refs: ReelRefs) {
+    const { scroller, frames } = refs;
+    const center = scroller.scrollLeft + scroller.clientWidth / 2;
+    let best = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < frames.length; i++) {
+      const f = frames[i];
+      const mid = f.offsetLeft + f.offsetWidth / 2;
+      const d = Math.abs(mid - center);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+
+  function attachScrollTracking(refs: ReelRefs) {
+    const { scroller, frames, progress, positionNum } = refs;
+    let lastIndex = -1;
+
+    const update = () => {
+      // Progress
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      const pct = max > 0 ? (scroller.scrollLeft / max) * 100 : 0;
+      progress.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+
+      // Current frame
+      const idx = currentFrameIndex(refs);
+      if (idx !== lastIndex) {
+        frames.forEach((f, i) => f.classList.toggle("is-centered", i === idx));
+        positionNum.textContent = pad2(idx + 1);
+        if (lastIndex !== -1) clicker.click(1);
+        lastIndex = idx;
+      }
+    };
+
+    scroller.addEventListener("scroll", update, { passive: true });
+    // initial
+    requestAnimationFrame(update);
+  }
+
+  /* ─────────────────────────────────────────────────────────
+     Wire it up
+     ───────────────────────────────────────────────────────── */
+  document.querySelectorAll<HTMLElement>(".reel").forEach((reel) => {
+    const refs = setupReel(reel);
+    if (!refs) return;
+
+    attachDragPan(refs);
+    attachKeyboard(refs);
+    attachScrollTracking(refs);
+  });
+
+  // Canister trigger
+  document.querySelectorAll<HTMLButtonElement>(".canister-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const rollId = btn.dataset.rollId!;
+      const reel = document.getElementById(`reel-${rollId}`);
+      const rotator = btn.querySelector<HTMLElement>(".canister-rotator");
+      if (!reel || !rotator) return;
+      if (btn.classList.contains("is-open")) return;
+
+      btn.classList.add("is-open");
+      btn.setAttribute("aria-expanded", "true");
+
+      rotator.classList.remove("is-pulling");
+      // Force reflow to restart animation on re-open
+      void rotator.offsetHeight;
+      rotator.classList.add("is-pulling");
+
+      reel.classList.add("is-active");
+      reel.removeAttribute("aria-hidden");
+
+      // After shell expands, center the first frame and move focus into the reel
+      setTimeout(() => {
+        const scroller = reel.querySelector<HTMLElement>(`[data-scroller="${rollId}"]`);
+        const firstFrame = reel.querySelector<HTMLElement>(".frame");
+        if (scroller && firstFrame) {
+          scroller.style.scrollBehavior = "auto";
+          const mid = firstFrame.offsetLeft + firstFrame.offsetWidth / 2;
+          scroller.scrollLeft = mid - scroller.clientWidth / 2;
+          scroller.style.scrollBehavior = "smooth";
+          scroller.focus({ preventScroll: true });
+        }
+        reel.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "center" });
+      }, prefersReduced ? 0 : 900);
+    });
+  });
+
+  // Rewind — return focus to the canister so keyboard flow is coherent
+  document.querySelectorAll<HTMLButtonElement>(".reel__rewind").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const rollId = btn.dataset.rollId!;
+      const reel = document.getElementById(`reel-${rollId}`);
+      const trigger = document.querySelector<HTMLButtonElement>(`.canister-btn[data-roll-id="${rollId}"]`);
+      if (!reel || !trigger) return;
+
+      reel.classList.remove("is-active");
+      reel.setAttribute("aria-hidden", "true");
+      trigger.classList.remove("is-open");
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.focus({ preventScroll: true });
+
+      setTimeout(() => {
+        trigger.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "center" });
+      }, 150);
+    });
+  });
+
+  // Sound toggle
+  document.querySelectorAll<HTMLButtonElement>("[data-sound-toggle]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const pressed = btn.getAttribute("aria-pressed") === "true";
+      const state = btn.querySelector<HTMLElement>("[data-sound-state]");
+      if (pressed) {
+        clicker.disable();
+        btn.setAttribute("aria-pressed", "false");
+        if (state) state.textContent = "OFF";
+      } else {
+        await clicker.enable();
+        btn.setAttribute("aria-pressed", "true");
+        if (state) state.textContent = "ON";
+        // Reassuring test blip so user knows it worked
+        clicker.click(0.7);
+      }
+    });
+  });
+</script>

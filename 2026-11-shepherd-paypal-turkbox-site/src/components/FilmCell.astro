@@ -1,0 +1,103 @@
+---
+// One frame of 35mm colour negative, drawn to scale in millimetres: 38mm of
+// film per frame, a 36×24 image, Kodak Standard perforations on a 4.75mm
+// pitch, the stock name and frame number along the top edge, and the DX
+// barcode with half-frame numbers along the bottom — as on a strip of Portra.
+interface Props {
+  src: string;
+  n: number;
+  stock: string; // e.g. "PORTRA 800"
+  id: string;
+}
+
+const { src, n, stock, id } = Astro.props;
+
+const W = 38;
+const H = 35;
+
+// the perforations, lit from behind as on a light table
+const hole = (x: number, y: number, w = 1.9, h = 2.8, r = 0.42) =>
+  `M${x + r},${y}h${w - 2 * r}a${r},${r} 0 0 1 ${r},${r}v${h - 2 * r}a${r},${r} 0 0 1 -${r},${r}h-${w - 2 * r}a${r},${r} 0 0 1 -${r},-${r}v-${h - 2 * r}a${r},${r} 0 0 1 ${r},-${r}z`;
+const holes = Array.from({ length: 8 }, (_, k) => 1.42 + k * 4.75);
+const perfs = holes.map((x) => hole(x, 2.0) + hole(x, 30.2)).join("");
+
+// DX edge code: a clock track of even ticks over a data track of bits.
+// Deterministic per frame so the strip doesn't reshuffle between builds.
+const bars = (x0: number, x1: number, seed: number) => {
+  const out: { x: number; y: number; w: number; h: number }[] = [];
+  let s = seed * 9301 + 49297;
+  for (let x = x0; x < x1; x += 0.52) {
+    out.push({ x, y: 33.15, w: 0.3, h: 0.55 });
+    s = (s * 9301 + 49297) % 233280;
+    if (s / 233280 > 0.3) out.push({ x, y: 33.75, w: s % 3 ? 0.3 : 0.46, h: 1.15 });
+  }
+  return out;
+};
+const code = [...bars(5.2, 16.2, n), ...bars(22.6, 36.8, n + 50)];
+---
+
+<svg
+  class="cell"
+  viewBox={`0 0 ${W} ${H}`}
+  xmlns="http://www.w3.org/2000/svg"
+  font-family="'Helvetica Neue', Helvetica, Arial, sans-serif"
+>
+  <defs>
+    <clipPath id={`${id}-gate`}>
+      <rect x="1" y="5.5" width="36" height="24" rx="0.2" />
+    </clipPath>
+  </defs>
+
+  <rect width={W} height={H} class="cell__base" />
+  <path d={perfs} class="cell__perfs" />
+
+  <image
+    href={src}
+    x="1"
+    y="5.5"
+    width="36"
+    height="24"
+    preserveAspectRatio="xMidYMid slice"
+    clip-path={`url(#${id}-gate)`}
+    filter="url(#c41-neg)"
+  />
+
+  <g class="cell__ink">
+    <text x="2.2" y="1.72" font-size="1.62" font-weight="700">{n}</text>
+    <text x="10.2" y="1.72" font-size="1.62" letter-spacing="0.02">
+      <tspan font-weight="900">KODAK</tspan>
+      <tspan font-weight="400"> {stock}</tspan>
+    </text>
+
+    <text x="2.2" y="34.85" font-size="1.62" font-weight="700">{n}</text>
+    <text x="17.3" y="33.95" font-size="1.05" font-weight="600">{n}A</text>
+    <path d="M17.2,34.62H20.6M20.0,34.3L20.7,34.62L20.0,34.94" stroke-width="0.16" fill="none" class="cell__arrow" />
+    {code.map((b) => <rect x={b.x} y={b.y} width={b.w} height={b.h} />)}
+  </g>
+</svg>
+
+<style>
+  .cell {
+    display: block;
+    flex: none;
+    width: var(--cell);
+    height: auto;
+    overflow: visible;
+  }
+
+  .cell__base {
+    fill: var(--base);
+  }
+
+  .cell__perfs {
+    fill: var(--light);
+  }
+
+  .cell__ink {
+    fill: var(--ink);
+  }
+
+  .cell__arrow {
+    stroke: var(--ink);
+  }
+</style>

@@ -1,0 +1,193 @@
+---
+// The Darkroom card's thumbnail: three strips of negatives laid across the
+// card at an angle, one per roll, as on a light table. They rest until the
+// card is hovered, then wind through — alternate strips in opposite
+// directions — and coast to a stop when the pointer leaves.
+import FilmCell from "./FilmCell.astro";
+import { ROLLS } from "../lib/rolls";
+
+const strips = [
+  { roll: "newfoundland", picks: [0, 4, 6, 7, 9, 10], first: 8 },
+  { roll: "corbett", picks: [0, 1, 2, 3, 4, 5], first: 21 },
+  { roll: "baku", picks: [0, 2, 3, 4, 5, 1], first: 3 },
+];
+
+const rows = strips.map(({ roll: id, picks, first }) => {
+  const roll = ROLLS.find((r) => r.id === id)!;
+  // each strip is cut from one roll, so its edge carries that roll's stock
+  const stock = roll.film.replace(/^Kodak /, "").toUpperCase();
+  // two passes so the winding can loop. The edge numbers keep counting
+  // through the second pass: the window never spans the seam back to the
+  // start, so what's on screen always reads in order
+  const run = [...picks, ...picks].map((i, k) => ({ src: roll.frames[i]!.thumb, n: first + k }));
+  return { id, stock, run };
+});
+---
+
+<div class="dr" data-darkroom aria-hidden="true">
+  <!-- C-41 negative: luminance mapped from just under the clear orange base
+       (shadows) to dense maroon (highlights) — nothing lighter than the base -->
+  <svg class="dr__defs" width="0" height="0">
+    <filter id="c41-neg" color-interpolation-filters="sRGB">
+      <feColorMatrix
+        type="matrix"
+        values="0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 1 0"
+      />
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.86 0.7 0.48 0.29" />
+        <feFuncG type="table" tableValues="0.56 0.37 0.19 0.1" />
+        <feFuncB type="table" tableValues="0.36 0.22 0.12 0.06" />
+      </feComponentTransfer>
+    </filter>
+  </svg>
+
+  <div class="dr__table">
+    {
+      rows.map((row, r) => (
+        <div class="dr__strip" style={`--r:${r}`}>
+          <div class="dr__run" data-run>
+            {row.run.map((f, i) => (
+              <FilmCell src={f.src} n={f.n} stock={row.stock} id={`${row.id}${i}`} />
+            ))}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-darkroom]");
+  const card = root?.closest<HTMLElement>("a, article") ?? root;
+  const runs = [...(root?.querySelectorAll<HTMLElement>("[data-run]") ?? [])];
+
+  if (root && card && runs.length && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // px per second at full speed; alternate strips wind the other way
+    const top = [-34, 26, -42];
+    // where each strip rests, as a fraction of one pass, so frames don't line up
+    const rest = [0.08, 0.31, 0.55];
+    // no hover on touch screens: let them drift slowly instead
+    const idle = matchMedia("(hover: none)").matches ? 0.25 : 0;
+
+    let loop = 0; // width of one pass (six frames), px
+    let offsets = rest.slice();
+    let speed = idle;
+    let target = idle;
+    let last = 0;
+    let raf = 0;
+    let visible = false;
+
+    const measure = () => {
+      loop = runs[0]!.scrollWidth / 2;
+    };
+
+    const put = () => {
+      runs.forEach((el, i) => {
+        el.style.transform = `translate3d(${(-offsets[i]! * loop).toFixed(1)}px,0,0)`;
+      });
+    };
+
+    const frame = (t: number) => {
+      const dt = last ? Math.min((t - last) / 1000, 0.05) : 0;
+      last = t;
+      // ease towards the target speed: spool up, coast down
+      speed += (target - speed) * Math.min(dt * 3.2, 1);
+      if (loop) {
+        offsets = offsets.map((o, i) => {
+          const next = o + (top[i]! * speed * dt) / loop;
+          return next - Math.floor(next);
+        });
+        put();
+      }
+      const moving = Math.abs(speed) > 0.002 || target !== 0;
+      raf = visible && moving ? requestAnimationFrame(frame) : 0;
+      if (!raf) last = 0;
+    };
+
+    const kick = () => {
+      if (visible && !raf) raf = requestAnimationFrame(frame);
+    };
+
+    measure();
+    put();
+    new ResizeObserver(() => {
+      measure();
+      put();
+    }).observe(root);
+    new IntersectionObserver(([e]) => {
+      visible = !!e?.isIntersecting;
+      kick();
+    }).observe(root);
+
+    card.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "touch") return;
+      target = 1;
+      kick();
+    });
+    card.addEventListener("pointerleave", () => {
+      target = idle;
+      kick();
+    });
+  }
+</script>
+
+<style>
+  .dr {
+    --cell: 132px; /* 38mm of film: one frame and its gap */
+    --base: #e59a64; /* the orange mask, backlit */
+    --light: #fbf6ee; /* the light table, seen through the perforations */
+    --ink: #6e2e16; /* edge print, exposed at the factory */
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .dr__defs {
+    position: absolute;
+  }
+
+  /* the strips lie parallel, at an angle across the card */
+  .dr__table {
+    position: absolute;
+    top: 54%;
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transform: translate(-50%, -50%) rotate(-9deg);
+  }
+
+  .dr__strip {
+    width: 640px;
+    overflow: hidden;
+    /* light from behind bleeds round the edges */
+    box-shadow: 0 0 30px 2px rgba(255, 170, 110, 0.28);
+    /* fed in from alternate sides on load */
+    animation: dr-in 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--r) * 120ms + 450ms);
+  }
+
+  .dr__strip:nth-child(2) {
+    --from: 50%;
+    margin-left: 26px;
+  }
+
+  .dr__run {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+  }
+
+  @keyframes dr-in {
+    from {
+      transform: translateX(var(--from, -50%));
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dr__strip {
+      animation: none;
+    }
+  }
+</style>

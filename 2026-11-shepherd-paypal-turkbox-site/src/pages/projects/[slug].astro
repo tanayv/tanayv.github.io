@@ -1,0 +1,116 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { POSTS } from "../../lib/posts";
+
+export function getStaticPaths() {
+  return POSTS.map((p) => ({ params: { slug: p.slug }, props: { post: p } }));
+}
+
+const { post } = Astro.props;
+---
+
+<Layout title={`${post.title} — Tanay Vardhan`} description={post.tagline}>
+  <div class="page">
+    <header class="topbar">
+      <a href="/">Tanay Vardhan</a>
+      <nav>
+        <a href="/projects/">Projects</a>
+        <a href="/slides/">Slides</a>
+      </nav>
+    </header>
+    <main class="page__main page__main--top">
+      <article class="prose">
+        <h1>{post.title}</h1>
+        <p class="sub">{post.tagline}</p>
+
+        <dl class="meta">
+          <dt>Type</dt>
+          <dd>{post.meta.type}</dd>
+          {
+            post.meta.timeline && (
+              <>
+                <dt>Timeline</dt>
+                <dd>{post.meta.timeline}</dd>
+              </>
+            )
+          }
+          {
+            post.meta.challenge && (
+              <>
+                <dt>Challenge</dt>
+                <dd>{post.meta.challenge}</dd>
+              </>
+            )
+          }
+          {
+            post.meta.solution && (
+              <>
+                <dt>Solution</dt>
+                <dd>{post.meta.solution}</dd>
+              </>
+            )
+          }
+          {
+            post.meta.awards && (
+              <>
+                <dt>Awards</dt>
+                <dd>
+                  <ul>
+                    {post.meta.awards.map((a) => (
+                      <li>{a}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )
+          }
+          {
+            post.meta.links && (
+              <>
+                <dt>Links</dt>
+                <dd>
+                  <ul>
+                    {post.meta.links.map((l) => (
+                      <li>
+                        <a href={l.href}>{l.label}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </>
+            )
+          }
+        </dl>
+
+        {
+          post.body.map((b) => {
+            if (b.type === "p") return <p set:html={b.html} />;
+            if (b.type === "video")
+              return (
+                <figure class="post-img">
+                  <video src={b.src} autoplay muted loop playsinline aria-label={b.alt} />
+                  <figcaption>{b.alt}</figcaption>
+                </figure>
+              );
+            if (b.type === "img")
+              return (
+                <figure class="post-img">
+                  <img src={b.src} alt={b.alt} loading="lazy" />
+                  <figcaption>{b.alt}</figcaption>
+                </figure>
+              );
+            return (
+              <p>
+                <a href={b.href}>{b.label ?? "Read more"}</a>
+              </p>
+            );
+          })
+        }
+
+        <p style="margin-top: 3em">
+          <a href="/projects/">← All projects</a>
+        </p>
+      </article>
+    </main>
+  </div>
+</Layout>

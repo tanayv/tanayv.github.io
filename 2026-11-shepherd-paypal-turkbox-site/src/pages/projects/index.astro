@@ -1,0 +1,44 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { POSTS } from "../../lib/posts";
+
+const year = (d: string) => d.slice(-4);
+let lastYear = "";
+---
+
+<Layout title="Projects — Tanay Vardhan" description="Things I've built.">
+  <div class="page">
+    <header class="topbar">
+      <a href="/">Tanay Vardhan</a>
+      <nav>
+        <a href="/projects/" aria-current="page">Projects</a>
+        <a href="/slides/">Slides</a>
+      </nav>
+    </header>
+    <main class="page__main page__main--top">
+      <section class="prose">
+        <h1>Projects</h1>
+        <p class="sub">Products and side projects, oldest at the bottom.</p>
+        <ul class="plist">
+          {
+            POSTS.map((p) => {
+              const y = year(p.date);
+              const show = y !== lastYear;
+              lastYear = y;
+              return (
+                <li>
+                  <span class="year">{show ? y : ""}</span>
+                  <span class="title">
+                    <a href={`/projects/${p.slug}/`}>{p.title}</a>
+                    <span class="tag">{p.tagline}</span>
+                  </span>
+                  <span class="date">{p.date.slice(0, 3)}</span>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </section>
+    </main>
+  </div>
+</Layout>

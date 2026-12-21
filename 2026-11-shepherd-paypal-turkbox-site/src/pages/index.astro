@@ -1,0 +1,492 @@
+---
+import Layout from "../layouts/Layout.astro";
+import DarkroomStrip from "../components/DarkroomStrip.astro";
+
+const name = "Tanay Vardhan";
+
+// What sits on the PayPal card. Swap for a screen recording when there is
+// one: { kind: "video", src: "/home/paypal-checkout.mp4" }
+const paypalScreen: { kind: "image" | "video"; src: string } = {
+  kind: "image",
+  src: "/home/paypal-checkout.webp",
+};
+---
+
+<Layout>
+  <Fragment slot="head">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- only the glyphs in the name -->
+    <link
+      rel="stylesheet"
+      href={`https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500&display=block&text=${encodeURIComponent(name)}`}
+    />
+  </Fragment>
+
+  <div class="home">
+    <header class="intro">
+      <h1 class="name" aria-label={name}>
+        {
+          [...name].map((c, i) => (
+            <span aria-hidden="true" style={`--i:${i}`}>
+              {c === " " ? " " : c}
+            </span>
+          ))
+        }
+      </h1>
+
+      <ul class="now">
+        <li style="--i:0">
+          I'm a software engineer at
+          <a class="brand" href="https://www.shepherdinsurance.com/"
+            ><img src="/work/shepherd.jpeg" alt="" width="16" height="16" />Shepherd</a
+          >, building and automating underwriting workflows for commercial insurance.
+        </li>
+        <li style="--i:1">
+          Previously, I worked on the Buy Now, Pay Later team at
+          <a class="brand" href="/projects/paypal/"
+            ><img src="/work/paypal.jpeg" alt="" width="16" height="16" />PayPal</a
+          >, building products that let shoppers split a purchase into installments.
+        </li>
+        <li style="--i:2">
+          I founded
+          <a class="brand" href="/projects/turkbox/"
+            ><img src="/work/turkbox.jpeg" alt="" width="16" height="16" />Turkbox</a
+          >, a way to pay for journalism by labelling data for machine learning, backed by a
+          Google News Initiative grant.
+        </li>
+      </ul>
+    </header>
+
+    <main>
+      <p class="lead">Here are some of my projects.</p>
+
+      <div class="cards">
+      <a class="card" href="/slides/" style="--i:0">
+        <div class="card__art card__art--dark">
+          <img class="card__bg" src="/home/bg-darkroom.webp" alt="" />
+          <div class="card__grain"></div>
+          <DarkroomStrip />
+        </div>
+        <div class="card__text">
+          <h2>Darkroom <span class="card__go" aria-hidden="true">→</span></h2>
+          <span class="card__meta">Photography</span>
+          <p>My film scans, on a slide projector you can drive.</p>
+        </div>
+      </a>
+
+      <a class="card" href="/projects/paypal/" style="--i:1">
+        <div class="card__art">
+          <img class="card__bg" src="/home/bg-paypal.webp" alt="" />
+          <div class="card__grain"></div>
+          <div class="card__screen phone">
+            {
+              paypalScreen.kind === "video" ? (
+                <video src={paypalScreen.src} autoplay muted loop playsinline />
+              ) : (
+                <img src={paypalScreen.src} alt="" loading="lazy" decoding="async" />
+              )
+            }
+          </div>
+        </div>
+        <div class="card__text">
+          <h2>PayPal <span class="card__go" aria-hidden="true">→</span></h2>
+          <span class="card__meta">Work</span>
+          <p>Some of what I built for Buy Now, Pay Later.</p>
+        </div>
+      </a>
+
+      <a class="card" href="/projects/turkbox/" style="--i:2">
+        <div class="card__art">
+          <img class="card__bg" src="/home/bg-turkbox.webp" alt="" />
+          <div class="card__grain"></div>
+          <div class="card__screen widget">
+            <img src="/home/turkbox-widget.webp" alt="" loading="lazy" decoding="async" />
+          </div>
+        </div>
+        <div class="card__text">
+          <h2>Turkbox <span class="card__go" aria-hidden="true">→</span></h2>
+          <span class="card__meta">Founder</span>
+          <p>Unlock an article by labelling a few images.</p>
+        </div>
+      </a>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <span>San Francisco</span>
+      <nav aria-label="Elsewhere">
+        <a href="https://github.com/tanayv">GitHub</a>
+        <a href="https://linkedin.com/in/tanayv">LinkedIn</a>
+        <a href="mailto:tanayvardhan@gmail.com">Email</a>
+      </nav>
+    </footer>
+  </div>
+</Layout>
+
+<style>
+  .home {
+    --wide: 1120px;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-io: cubic-bezier(0.7, 0, 0.2, 1);
+    width: min(100% - 48px, var(--wide));
+    margin: 0 auto;
+  }
+
+  /* ---- name + now ---- */
+  .intro {
+    padding: 88px 0 0;
+  }
+
+  .name {
+    margin: 0;
+    font-family: "Instrument Sans", var(--sans);
+    font-size: 34px;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  /* each letter comes into focus, like a lens racking in */
+  .name span {
+    display: inline-block;
+    animation: focus 0.9s var(--ease) both;
+    animation-delay: calc(var(--i) * 30ms);
+  }
+
+  .now {
+    margin: 28px 0 0;
+    padding: 0 0 0 18px;
+    max-width: 600px;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .now li {
+    padding-left: 4px;
+    animation: rise 0.8s var(--ease) both;
+    animation-delay: calc(var(--i) * 70ms + 300ms);
+  }
+
+  .now li + li {
+    margin-top: 12px;
+  }
+
+  .now li::marker {
+    color: var(--faint);
+    font-size: 0.8em;
+  }
+
+  /* company names carry a little logo tile, as in a byline */
+  .brand {
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .brand:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--underline);
+  }
+
+  .brand img {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    margin: 0 5px 0 1px;
+    border-radius: 4px;
+    vertical-align: -2.5px;
+    outline: 1px solid rgba(0, 0, 0, 0.08);
+    outline-offset: -1px;
+  }
+
+  .lead {
+    margin: 64px 0 0;
+    font-size: 16px;
+    animation: rise 0.8s var(--ease) 0.5s both;
+  }
+
+  /* ---- cards ---- */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 24px;
+  }
+
+  .card {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .card__art {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: 3px;
+    isolation: isolate;
+    background: #d9d5cf;
+    /* opens out of a small grainy square */
+    animation: open 1.15s var(--ease-io) both;
+    animation-delay: calc(var(--i) * 100ms + 150ms);
+  }
+
+  .card__art--dark {
+    background: #2a2a2c;
+  }
+
+  .card__bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: settle 1.6s var(--ease) both;
+    animation-delay: calc(var(--i) * 100ms + 150ms);
+    transition: transform 0.7s var(--ease);
+  }
+
+  .card:hover .card__bg {
+    transform: scale(1.07);
+  }
+
+  /* film grain over the soft-focus frame */
+  .card__grain {
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+    opacity: 0.9;
+    pointer-events: none;
+  }
+
+  .card__art--dark .card__grain {
+    opacity: 0.6;
+    animation: flicker 0.9s steps(1) infinite;
+  }
+
+  .card__screen {
+    position: absolute;
+    left: 50%;
+    animation: lift 0.6s var(--ease) both;
+    animation-delay: calc(var(--i) * 100ms + 1050ms);
+  }
+
+  .card__screen img,
+  .card__screen video {
+    width: 100%;
+    height: auto;
+    background: #f2f2f4; /* until the capture decodes */
+  }
+
+  .phone {
+    top: 17%;
+    width: 58%;
+    transform: translateX(-50%);
+    padding: 4px;
+    border-radius: 30px;
+    background: #0d0d0e;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.12) inset,
+      0 30px 60px -12px rgba(20, 40, 60, 0.45),
+      0 10px 20px -8px rgba(20, 40, 60, 0.3);
+  }
+
+  .phone img,
+  .phone video {
+    border-radius: 26px;
+  }
+
+  /* both screens rise out of the bottom edge */
+  .widget {
+    top: 50%;
+    width: 84%;
+    transform: translateX(-50%);
+    overflow: hidden;
+    border-radius: 9px;
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.06),
+      0 30px 60px -12px rgba(60, 40, 10, 0.4),
+      0 10px 20px -8px rgba(60, 40, 10, 0.25);
+  }
+
+  .card__text {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    column-gap: 12px;
+    padding: 14px 2px 0;
+    animation: rise 0.8s var(--ease) both;
+    animation-delay: calc(var(--i) * 100ms + 900ms);
+  }
+
+  .card__text h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+  }
+
+  .card__go {
+    display: inline-block;
+    opacity: 0.35;
+    transform: translateX(-2px);
+    transition:
+      opacity 0.3s ease,
+      transform 0.4s var(--ease);
+  }
+
+  .card:hover .card__go,
+  .card:focus-visible .card__go {
+    opacity: 1;
+    transform: translateX(3px);
+  }
+
+  .card__meta {
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card__text p {
+    grid-column: 1 / -1;
+    margin: 2px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .card:focus-visible {
+    outline: none;
+  }
+
+  .card:focus-visible .card__art {
+    outline: 2px solid var(--fg);
+    outline-offset: 3px;
+  }
+
+  /* ---- footer ---- */
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 120px;
+    padding: 20px 0 48px;
+    border-top: 1px solid var(--rule);
+    font-size: 13px;
+    color: var(--muted);
+    animation: rise 0.8s var(--ease) 1.3s both;
+  }
+
+  .foot nav {
+    display: flex;
+    gap: 18px;
+  }
+
+  .foot a {
+    text-decoration: none;
+  }
+
+  .foot a:hover {
+    color: var(--fg);
+  }
+
+  /* ---- motion ---- */
+  @keyframes focus {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+      transform: translateY(0.18em);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  @keyframes open {
+    from {
+      clip-path: inset(44% 42% 44% 42% round 2px);
+    }
+    12% {
+      clip-path: inset(44% 42% 44% 42% round 2px);
+    }
+    to {
+      clip-path: inset(0 round 3px);
+    }
+  }
+
+  @keyframes settle {
+    from {
+      transform: scale(1.25);
+    }
+  }
+
+  @keyframes lift {
+    from {
+      opacity: 0;
+      translate: 0 24px;
+    }
+  }
+
+  @keyframes flicker {
+    0% {
+      background-position: 0 0;
+    }
+    33% {
+      background-position: -61px 37px;
+    }
+    66% {
+      background-position: 43px -71px;
+    }
+  }
+
+  /* ---- smaller screens ---- */
+  @media (max-width: 880px) {
+    .cards {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 460px;
+      gap: 40px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .intro {
+      padding-top: 72px;
+    }
+
+    .name {
+      font-size: 30px;
+    }
+
+    .lead {
+      margin-top: 48px;
+    }
+
+    .foot {
+      margin-top: 88px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .name span,
+    .now li,
+    .lead,
+    .card__art,
+    .card__bg,
+    .card__screen,
+    .card__text,
+    .card__grain,
+    .foot {
+      animation: none !important;
+    }
+
+    .card__bg {
+      transition: none;
+    }
+  }
+</style>
