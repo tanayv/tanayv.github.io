@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { castShadow, type SceneSetup } from "../engine";
-import { tone } from "../materials";
+import { tinted, tone } from "../materials";
 import { lathe, loftX, pw, smooth, strut } from "../geo";
 
 // Playground: a ground-effect-era Formula 1 car. It idles on a slow
@@ -20,8 +20,9 @@ export default function build(): SceneSetup {
   const chassisRig = new THREE.Group();
   car.add(chassisRig);
 
-  const paint = tone({ base: 0.9, key: 0.85, ambient: 0.3, spec: 0.6, shine: 34 });
-  const paint2 = tone({ base: 0.62, key: 0.9, ambient: 0.22, spec: 0.5, shine: 30 });
+  // the bodywork turns racing red on hover (sidepods a shade deeper)
+  const paint = tinted(tone({ base: 0.9, key: 0.85, ambient: 0.3, spec: 0.6, shine: 34 }), { ink: "#5a0a0a", paper: "#d8261c" });
+  const paint2 = tinted(tone({ base: 0.62, key: 0.9, ambient: 0.22, spec: 0.5, shine: 30 }), { ink: "#4a0707", paper: "#b81d15" });
   const carbon = tone({ base: 0.34, key: 0.9, ambient: 0.14, spec: 0.4, shine: 26 });
   const dark = tone({ base: 0.1, key: 0.8, ambient: 0.06, spec: 0.2 });
 

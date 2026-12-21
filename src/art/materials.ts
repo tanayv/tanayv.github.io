@@ -152,8 +152,10 @@ export const sharedTime = { value: 0 };
 // glyph pass may print in colour (see `tinted`).
 let nextId = 1;
 export const newId = () => ((nextId++ * 37) % 181 + 2) / 255;
-let nextTint = 1;
-const newTintId = () => (200 + ((nextTint++ * 13) % 50)) / 255;
+// Tint ids sit above the plain ids (≤ 182/255): 186..252, stepped by 13 so
+// neighbours in a scene get well-separated hashes (13 is coprime with 67).
+let nextTint = 0;
+const newTintId = () => (186 + ((nextTint++ * 13) % 67)) / 255;
 
 export function tone(o: ToneOpts = {}): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
@@ -187,11 +189,31 @@ export function tone(o: ToneOpts = {}): THREE.ShaderMaterial {
   });
 }
 
-/** Same look, new id in the tintable range: the glyph pass prints it in
- *  cTint as `uTint` rises (each object on its own schedule). */
-export function tinted(m: THREE.ShaderMaterial) {
+/** A hover colour. `ink` prints the glyph strokes and `paper` the cell
+ *  ground; give a pair to have each object land somewhere between the two.
+ *  `stagger` turns objects on one after another (leaves); otherwise they
+ *  all turn together. Paper defaults to a pale wash of the ink. */
+export type Tint = {
+  ink: string | [string, string];
+  paper?: string | [string, string];
+  stagger?: boolean;
+  /** how much faster than usual it comes in (1–4); for things on screen only
+   *  briefly after hover starts */
+  speed?: number;
+};
+
+const tintQueue: { id: number; tint: Tint }[] = [];
+/** The engine drains this after building (and updating) its scene, and
+ *  writes each id's colours into the scene's tint table. */
+export const takeTints = () => tintQueue.splice(0);
+
+/** Same look, new id in the tint range: the glyph pass prints it in `tint`
+ *  as `uTint` rises on hover. */
+export function tinted(m: THREE.ShaderMaterial, tint: Tint) {
   const c = withId(m);
-  c.uniforms.uId = { value: newTintId() };
+  const id = newTintId();
+  c.uniforms.uId = { value: id };
+  tintQueue.push({ id, tint });
   return c;
 }
 

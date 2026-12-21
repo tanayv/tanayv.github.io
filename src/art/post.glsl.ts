@@ -98,10 +98,7 @@ uniform vec3 cInk;
 uniform vec3 cFaint;
 uniform vec3 cMid;
 uniform vec3 cDeep;
-uniform vec3 cTint;       // ink for tinted objects (leaves), one end...
-uniform vec3 cTint2;      // ...and the other; each object picks a point between
-uniform vec3 cTintPaper;  // their paper
-uniform vec3 cTintPaper2;
+uniform sampler2D tTintLUT; // per object id: row 0 ink (+ stagger in alpha), row 1 paper (+ speed/4 in alpha)
 
 out vec4 fragColor;
 
@@ -463,8 +460,8 @@ void main() {
         tone += s.r;
         nrm += s.gb * 2.0 - 1.0;
         cover += 1.0;
-        // ids above 0.77 mark objects that can take the tint colour
-        if (s.a > 0.77 && s.a < 0.995) { tintN += 1.0; tintId = s.a; }
+        // ids from 186/255 up mark objects with a hover colour
+        if (s.a > 0.725 && s.a < 0.995) { tintN += 1.0; tintId = s.a; }
       }
     }
   }
@@ -524,13 +521,16 @@ void main() {
   vec3 paperIn = mix(bg, cWhite, smoothstep(0.0, 0.5, cov));
   vec3 ink = cInk;
   if (uTint > 0.0 && tintN * 2.0 >= cover) {
-    // each tinted object turns on its own schedule, so the colour spreads
-    // through the leaves rather than switching on at once
+    int ti = int(tintId * 255.0 + 0.5);
+    vec4 tInk = texelFetch(tTintLUT, ivec2(ti, 0), 0);
+    vec4 tPaper = texelFetch(tTintLUT, ivec2(ti, 1), 0);
+    // staggered objects (leaves) turn on their own schedules, so the colour
+    // spreads through them; the rest turn together
     float h = hash12(vec2(tintId * 255.0, 3.7));
-    float k = clamp((uTint * 1.6 - h * 0.6) * 2.5, 0.0, 1.0);
-    float v = hash12(vec2(tintId * 255.0, 9.1));
-    ink = mix(cInk, mix(cTint, cTint2, v), k);
-    paperIn = mix(paperIn, mix(cTintPaper, cTintPaper2, v), k * smoothstep(0.0, 0.5, cov));
+    float k = tInk.a > 0.5 ? clamp((uTint * 1.6 - h * 0.6) * 2.5, 0.0, 1.0)
+                           : smoothstep(0.0, 0.7 / (tPaper.a * 4.0), uTint);
+    ink = mix(cInk, tInk.rgb, k);
+    paperIn = mix(paperIn, tPaper.rgb, k * smoothstep(0.0, 0.5, cov));
   }
   vec3 col = bitAt(glyph, sub) ? ink : paperIn;
   // the camera's flash: one hard beat of film negative

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { SceneSetup } from "../engine";
-import { tinted, tone } from "../materials";
+import { tinted, tone, type Tint } from "../materials";
 import { LiveTube, frameRing, leafGeometry, rng, smooth, tubeThrough } from "../geo";
 
 // The centrepiece: a pothos in a mirror-mosaic planter, hung on three cords
@@ -30,16 +30,22 @@ export default function build(): SceneSetup {
   const root = new THREE.Group();
   scene.add(root);
 
-  // ---- the frame: dark moulding, a gilt slip, a thin dark sight edge
+  // ---- the frame: dark moulding, a gilt slip, a thin dark sight edge (it
+  // warms to brown on hover, with the leaves)
+  // hover colours: each leaf lands between a deep emerald and a sappy
+  // yellow-green, the vines follow, and the frame warms to brown
+  const LEAF: Tint = { ink: ["#1c5e2e", "#4c8a1c"], paper: ["#d9ebd1", "#e8f0c6"], stagger: true };
+  const VINE: Tint = { ink: "#2f5a22", paper: "#d6e6c8", stagger: true };
+  const BROWN: Tint = { ink: "#5c3a1c", paper: "#eadcc6" };
   const frame = new THREE.Group();
   frame.position.set(0, 0.12, -0.55);
   const wood = tone({ base: 0.26, key: 0.95, ambient: 0.12, spec: 0.25, shine: 16 });
   const gilt = tone({ base: 0.95, key: 0.85, ambient: 0.4, spec: 0.7, shine: 30 });
   const W = 3.1, H = 2.4;
-  const outer = new THREE.Mesh(frameRing(W, H, 0.16, 0.12, 0.04), wood);
-  const slip = new THREE.Mesh(frameRing(W - 0.36, H - 0.36, 0.07, 0.06, 0.018), gilt);
+  const outer = new THREE.Mesh(frameRing(W, H, 0.16, 0.12, 0.04), tinted(wood, BROWN));
+  const slip = new THREE.Mesh(frameRing(W - 0.36, H - 0.36, 0.07, 0.06, 0.018), tinted(gilt, BROWN));
   slip.position.z = 0.05;
-  const sight = new THREE.Mesh(frameRing(W - 0.5, H - 0.5, 0.03, 0.05, 0.0), tone({ base: 0.2 }));
+  const sight = new THREE.Mesh(frameRing(W - 0.5, H - 0.5, 0.03, 0.05, 0.0), tinted(tone({ base: 0.2 }), BROWN));
   sight.position.z = 0.02;
   frame.add(outer, slip, sight);
   scene.add(frame); // the frame is on the wall: it never moves
@@ -123,14 +129,15 @@ export default function build(): SceneSetup {
   const STEPS = 40;
   const vines: Vine[] = specs.map((sp, i) => {
     const tube = new LiveTube(STEPS, 5);
-    const mesh = new THREE.Mesh(tube.geometry, vineMat);
+    // the vines go green with the leaves
+    const mesh = new THREE.Mesh(tube.geometry, tinted(vineMat, VINE));
     mesh.frustumCulled = false;
     hang.add(mesh);
     const leaves: Vine["leaves"] = [];
     let s = 0.06 + rand() * 0.05;
     let side = rand() > 0.5 ? 1 : -1;
     while (s < sp.len - 0.02) {
-      const lm = tinted(leafMat);
+      const lm = tinted(leafMat, LEAF);
       lm.uniforms.base.value = LEAF_TONES[(leafN++ * 2 + i) % 3];
       const m = new THREE.Mesh(leafGeo, lm);
       m.matrixAutoUpdate = false;
@@ -147,9 +154,9 @@ export default function build(): SceneSetup {
   const up = new THREE.Vector3(0, 1, 0);
   const tmp = new THREE.Vector3();
   const tmp2 = new THREE.Vector3();
+  const drawn: THREE.Vector3[] = Array.from({ length: STEPS + 1 }, () => new THREE.Vector3());
   const potCenter = potC.clone();
   let grow = 0;
-  let green = 0;
 
   function growVine(v: Vine, t: number, shown: number, sway: number) {
     // a turtle that launches outward from the rim and is pulled down
@@ -175,7 +182,15 @@ export default function build(): SceneSetup {
       if (d < R + 0.035) p.copy(potCenter).addScaledVector(tmp.normalize(), R + 0.035);
       v.pts[i].copy(p);
     }
-    v.tube.set(v.pts, (u) => 0.013 * (1 - 0.45 * u));
+    // Draw the vine only as far as its last leaf (plus a short tip), so a
+    // growing shoot never trails a bare straight stem ahead of its leaves.
+    let reach = 0.08;
+    for (const lf of v.leaves) if (lf.s <= L) reach = Math.max(reach, lf.s + 0.05);
+    const f = Math.min(STEPS, (Math.min(L, reach) / L) * STEPS);
+    const n = Math.max(1, Math.ceil(f));
+    for (let i = 0; i < n; i++) drawn[i].copy(v.pts[i]);
+    drawn[n].copy(v.pts[n - 1]).lerp(v.pts[Math.min(STEPS, n)], f - (n - 1));
+    v.tube.set(drawn.slice(0, n + 1), (u) => 0.013 * (1 - 0.45 * u));
     v.mesh.visible = shown > 0.01;
 
     // leaves along the path
@@ -228,9 +243,6 @@ export default function build(): SceneSetup {
     lift: 0.02,
     edge: 1,
     update(f, u) {
-      // on hover the leaves take their colour back, one after another
-      green += ((f.hovering ? 1 : 0) - green) * Math.min(1, f.dt * (f.hovering ? 1.1 : 1.6));
-      u.uTint.value = green;
       const target = f.hover;
       grow += (target - grow) * Math.min(1, f.dt * 0.9);
       const sway = 0.12 + 0.18 * f.hover;

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { castShadow, type SceneSetup } from "../engine";
-import { glass, tone, withId } from "../materials";
+import { glass, tinted, tone, type Tint } from "../materials";
 import { lathe, rng, smooth } from "../geo";
 
 // PayPal (Pay Later): an hourglass that runs on coins instead of sand —
@@ -42,7 +42,9 @@ export default function build(): SceneSetup {
   turn.add(glassMesh);
 
   // ---- turned wooden frame
-  const wood = tone({ base: 0.7, key: 0.95, ambient: 0.2, spec: 0.3, shine: 18 });
+  // on hover the frame turns PayPal blue and the coins gold
+  const BLUE: Tint = { ink: "#002a7a", paper: "#2a8ee0" };
+  const wood = tinted(tone({ base: 0.7, key: 0.95, ambient: 0.2, spec: 0.3, shine: 18 }), BLUE);
   const capProf: [number, number][] = [[0, 0], [0.66, 0], [0.71, 0.035], [0.71, 0.09], [0.64, 0.12], [0.62, 0.15], [0.0, 0.15]];
   for (const s of [-1, 1]) {
     const cap = new THREE.Mesh(lathe(capProf, 48), wood);
@@ -56,7 +58,7 @@ export default function build(): SceneSetup {
   ];
   // Two posts, both on the near side: a third one behind the glass only
   // printed as a stray bar through the bulbs.
-  const postMat = tone({ base: 0.7, key: 0.95, ambient: 0.18, spec: 0.35, shine: 20 });
+  const postMat = tinted(tone({ base: 0.7, key: 0.95, ambient: 0.18, spec: 0.35, shine: 20 }), BLUE);
   const postGeo = lathe(postProf, 14);
   for (const a of [0.3, 0.3 + (2 * Math.PI) / 3]) {
     const p = new THREE.Mesh(postGeo, postMat);
@@ -105,7 +107,7 @@ export default function build(): SceneSetup {
   };
   const coins: Coin[] = [];
   for (let i = 0; i < N; i++) {
-    const face = withId(faceMat);
+    const face = tinted(faceMat, { ink: "#7a5208", paper: "#f0c24a" });
     const edge = edgeMat.clone();
     edge.uniforms.uTime = face.uniforms.uTime;
     edge.uniforms.uId = face.uniforms.uId; // one object: no halo between edge and face

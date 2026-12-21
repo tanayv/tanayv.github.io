@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { castShadow, type SceneSetup } from "../engine";
-import { tone, withId } from "../materials";
+import { tinted, tone, type Tint } from "../materials";
 import { smooth } from "../geo";
 
 // Turkbox: the news behind a paywall. A folded newspaper hangs shut on a
@@ -140,7 +140,13 @@ export default function build(): SceneSetup {
   root.add(paper);
 
   const page = pageTexture();
-  const paperMat = tone({ map: page, base: 1.0, key: 0.55, ambient: 0.5, spec: 0.05, side: THREE.DoubleSide });
+  // on hover the print turns Turkbox green and the lock gold
+  const paperMat = tinted(tone({ map: page, base: 1.0, key: 0.55, ambient: 0.5, spec: 0.05, side: THREE.DoubleSide }), {
+    ink: "#24704a",
+    paper: "#fbfaf3",
+  });
+  // the lock is gone a second into the hover, so its gold comes in at once
+  const GOLD: Tint = { ink: "#7d5410", paper: "#ebbd4f", speed: 4 };
 
   // top half: y from 0 (the fold) up to PH; uv v runs bottom-up, so the
   // top half is v 0.5..1 of the canvas
@@ -165,7 +171,7 @@ export default function build(): SceneSetup {
   wall.add(lock);
   const body = new THREE.Mesh(
     new RoundedBoxGeometry(0.6, 0.48, 0.18, 3, 0.07),
-    tone({ base: 0.2, key: 0.9, ambient: 0.12, spec: 0.7, shine: 26 }),
+    tinted(tone({ base: 0.2, key: 0.9, ambient: 0.12, spec: 0.7, shine: 26 }), GOLD),
   );
   lock.add(body);
   const holeMat = tone({ base: 0.97, key: 0.2, ambient: 0.9 });
@@ -176,7 +182,7 @@ export default function build(): SceneSetup {
   slot.position.set(0, -0.04, 0.09);
   lock.add(hole, slot);
   // shackle: an arch on two legs; the left leg is the pivot
-  const shackleMat = withId(tone({ base: 0.16, key: 0.9, ambient: 0.1, spec: 0.9, shine: 40 }));
+  const shackleMat = tinted(tone({ base: 0.16, key: 0.9, ambient: 0.1, spec: 0.9, shine: 40 }), GOLD);
   const shackle = new THREE.Group();
   shackle.position.set(-0.17, 0.22, 0);
   shackle.scale.setScalar(1.3);
@@ -205,10 +211,10 @@ export default function build(): SceneSetup {
       p = f.hovering ? Math.min(END, p + f.dt) : Math.max(0, p - f.dt * 1.6);
 
       // the lock springs, then it drops away
-      const open = smooth(0.1, 0.3, p);
+      const open = smooth(0.25, 0.45, p);
       shackle.position.y = 0.22 + 0.14 * open;
-      shackle.rotation.y = -1.3 * smooth(0.18, 0.4, p);
-      const drop = smooth(0.45, 1.0, p);
+      shackle.rotation.y = -1.3 * smooth(0.33, 0.55, p);
+      const drop = smooth(0.6, 1.15, p);
       wall.position.y = -3.2 * drop * drop;
       wall.rotation.z = -0.5 * drop;
       wall.visible = drop < 0.99;

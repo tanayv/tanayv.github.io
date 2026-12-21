@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { CELL_FRAG, POST_FRAG, POST_VERT } from "./post.glsl";
-import { sharedTime } from "./materials";
+import { sharedTime, takeTints, type Tint } from "./materials";
 
 // Tones are authored as plain 0..1 numbers and printed as-is.
 THREE.ColorManagement.enabled = false;
@@ -67,12 +67,6 @@ const PALETTE = {
   cFaint: "#e3e2dd",
   cMid: "#c3c1bb",
   cDeep: "#8f8d87",
-  // leaves: each one lands somewhere between a deep emerald and a sappy
-  // yellow-green, so the plant isn't a single flat colour
-  cTint: "#1c5e2e",
-  cTint2: "#4c8a1c",
-  cTintPaper: "#d9ebd1",
-  cTintPaper2: "#e8f0c6",
 };
 
 const RAW = typeof location !== "undefined" && location.search.includes("raw");
@@ -100,6 +94,32 @@ export function mountArt(
 
   const rect0 = host.getBoundingClientRect();
   const setup = build(rect0.width / Math.max(1, rect0.height));
+
+  // ---- hover colours: a 256×2 table indexed by object id (row 0: ink and,
+  // in alpha, whether it staggers; row 1: paper and, in alpha, speed). Colours go through
+  // THREE.Color like the palette uniforms, so they print the same way.
+  const tintData = new Uint8Array(256 * 2 * 4);
+  const tintLUT = new THREE.DataTexture(tintData, 256, 2, THREE.RGBAFormat);
+  tintLUT.magFilter = tintLUT.minFilter = THREE.NearestFilter;
+  const WHITE = new THREE.Color("#fdfdfb");
+  const pick = (c: string | [string, string], h: number) =>
+    typeof c === "string" ? new THREE.Color(c) : new THREE.Color(c[0]).lerp(new THREE.Color(c[1]), h);
+  const writeTints = (list: { id: number; tint: Tint }[]) => {
+    if (!list.length) return;
+    for (const { id, tint } of list) {
+      const i = Math.round(id * 255);
+      const h = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const ink = pick(tint.ink, Math.abs(h));
+      const paper = tint.paper ? pick(tint.paper, Math.abs(h)) : WHITE.clone().lerp(ink, 0.14);
+      tintData.set([ink.r * 255, ink.g * 255, ink.b * 255, tint.stagger ? 255 : 0], i * 4);
+      // paper alpha carries the speed (1–4), as speed/4
+      const speed = Math.min(4, Math.max(1, tint.speed ?? 1));
+      tintData.set([paper.r * 255, paper.g * 255, paper.b * 255, (speed / 4) * 255], (256 + i) * 4);
+    }
+    tintLUT.needsUpdate = true;
+  };
+  writeTints(takeTints());
+  let tint = 0;
   const { scene, camera } = setup;
   renderer.localClippingEnabled = true;
 
@@ -152,6 +172,7 @@ export function mountArt(
     uHover: { value: 0 },
     uFlash: { value: 0 },
     uTint: { value: 0 },
+    tTintLUT: { value: tintLUT },
     uBg: { value: BG_ID[setup.bg] },
     uBgA: { value: new THREE.Vector4(...(setup.bgA ?? [0, 0, 0, 1.5])) },
     uBgB: { value: new THREE.Vector4() },
@@ -279,7 +300,11 @@ export function mountArt(
     sharedTime.value = t;
     (uniforms.uTime as { value: number }).value = t;
     (uniforms.uHover as { value: number }).value = hover;
+    // hover colour comes in a little slower than it goes
+    tint += ((hovering ? 1 : 0) - tint) * (still ? 1 : Math.min(1, dt * (hovering ? 1.1 : 1.6)));
+    uniforms.uTint.value = tint;
     setup.update({ t, dt: still ? 0 : dt, hover, hovering, px, py, gridW: (cols * 4) / BG_PIX, gridH: (rows * 4) / BG_PIX }, uniforms);
+    writeTints(takeTints());
 
     renderer.setRenderTarget(rt);
     renderer.setClearColor(CLEAR, 1);
@@ -315,6 +340,7 @@ export function mountArt(
     cellA.dispose();
     cellB.dispose();
     renderer.dispose();
+    tintLUT.dispose();
   };
 }
 

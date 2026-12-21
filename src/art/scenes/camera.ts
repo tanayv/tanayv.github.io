@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { castShadow, type SceneSetup } from "../engine";
-import { tone } from "../materials";
+import { tinted, tone } from "../materials";
 import { lathe, smooth } from "../geo";
 
 // Photography: a 1970s 35mm SLR — chrome top plate, leatherette body, a fast
@@ -22,7 +22,12 @@ export default function build(): SceneSetup {
 
   const chrome = tone({ base: 0.92, key: 0.75, ambient: 0.4, spec: 0.75, shine: 40 });
   const chromeDim = tone({ base: 0.78, key: 0.75, ambient: 0.35, spec: 0.5, shine: 30 });
-  const leather = tone({ base: 0.5, key: 0.95, ambient: 0.12, spec: 0.08, grain: 0.65, grainScale: 44 });
+  // on hover the leatherette deepens to a cool charcoal (still black, just
+  // richer) and the lens shows its coating
+  const leather = tinted(tone({ base: 0.5, key: 0.95, ambient: 0.12, spec: 0.08, grain: 0.65, grainScale: 44 }), {
+    ink: "#0c0e12",
+    paper: "#3a3e45",
+  });
   const black = tone({ base: 0.14, key: 0.9, ambient: 0.1, spec: 0.35, shine: 26 });
   const knurl = tone({ base: 0.2, key: 0.9, ambient: 0.1, spec: 0.3, shine: 20, ridges: 0.7, ridgeFreq: 36, ridgeAxis: 3 });
   const knurlChrome = tone({ base: 0.9, key: 0.75, ambient: 0.35, spec: 0.5, shine: 30, ridges: 0.45, ridgeFreq: 40, ridgeAxis: 3 });
@@ -97,7 +102,10 @@ export default function build(): SceneSetup {
   ring.position.y = 0.9;
   ring.rotation.x = Math.PI / 2;
   // front element: dark glass with a lit coating ring and a window reflection
-  const glassMat = tone({ base: 0.06, key: 0.4, ambient: 0.05, spec: 1.0, shine: 70, rim: 0.4 });
+  const glassMat = tinted(tone({ base: 0.06, key: 0.4, ambient: 0.05, spec: 1.0, shine: 70, rim: 0.4 }), {
+    ink: "#2e1656",
+    paper: "#d8a03c",
+  });
   const element = new THREE.Mesh(new THREE.SphereGeometry(0.4, 32, 16, 0, Math.PI * 2, 0, 0.6), glassMat);
   element.position.y = 0.92 - 0.4 * Math.cos(0.6) - 0.04;
   for (const m of [mount, barrel, focus, nose, ring, element]) lens.add(m);
