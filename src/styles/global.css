@@ -15,7 +15,15 @@
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   --col: 960px;
   --measure: 31rem;
+  /* space above the masthead */
+  --top: clamp(48px, 10vh, 96px);
   color-scheme: light;
+}
+
+@media (max-width: 620px) {
+  :root {
+    --top: 10px;
+  }
 }
 
 *,
