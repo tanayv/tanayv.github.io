@@ -460,14 +460,15 @@ const country = new Intl.DisplayNames(["en"], { type: "region" });
     will-change: transform;
   }
   .globe :global(.pin::before) {
-    /* leader from the chip down to the pin head */
+    /* leader from the chip down to the pin head. A corner gradient's midline
+       joins the other two corners, so this one runs bottom left to top right. */
     content: "";
     position: absolute;
     left: -12px;
     top: 100%;
     width: 12px;
     height: var(--lead, 12px);
-    background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--ink) calc(50% - 0.5px), var(--ink) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    background: linear-gradient(to top left, transparent calc(50% - 0.5px), var(--ink) calc(50% - 0.5px), var(--ink) calc(50% + 0.5px), transparent calc(50% + 0.5px));
   }
   .globe :global(.pin--left) {
     translate: calc(-100% - 24px) 0;
@@ -475,6 +476,15 @@ const country = new Intl.DisplayNames(["en"], { type: "region" });
   .globe :global(.pin--left::before) {
     left: auto;
     right: -12px;
+    background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--ink) calc(50% - 0.5px), var(--ink) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  }
+  /* hung below its pin: the leader runs up instead, so it slants the other way */
+  .globe :global(.pin--down::before) {
+    top: auto;
+    bottom: 100%;
+    background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--ink) calc(50% - 0.5px), var(--ink) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  }
+  .globe :global(.pin--down.pin--left::before) {
     background: linear-gradient(to top left, transparent calc(50% - 0.5px), var(--ink) calc(50% - 0.5px), var(--ink) calc(50% + 0.5px), transparent calc(50% + 0.5px));
   }
   .globe :global(.pin__name),
