@@ -26,6 +26,53 @@ function facing(lat: number, lon: number) {
 /** shortest signed angle from a to b */
 const dAng = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
+type Box = { x: number; y: number; w: number; h: number };
+type Spot = { chip: Box; leader: Box; left: boolean; down: boolean; lift: number };
+/** a chip hangs this far to one side of its pin, and at least this far off it */
+const ASIDE = 12;
+/** the stylesheet's top margin on a chip */
+const MARGIN = 34;
+/** a spot costing this much touches something; only the chosen roll takes one */
+const BLOCKED = 300;
+const hits = (a: Box, b: Box, gap = 0) =>
+  a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+
+/** Where a chip should hang: above or below its pin, to either side, as close
+ *  as it can while clear of the frame, the other pins, and the chips and
+ *  leaders already placed. */
+function place(x: number, y: number, cw: number, ch: number, w: number, h: number, was: { left: boolean; down: boolean }, placed: Spot[], pins: { x: number; y: number }[]) {
+  let best: Spot | null = null;
+  let least = Infinity;
+  for (const down of [false, true]) {
+    for (const left of [false, true]) {
+      for (let lift = 0; lift <= 88; lift += 4) {
+        // up and to the right is home; moving costs a little, so chips don't flicker
+        let cost = lift + (left ? 10 : 0) + (down ? 16 : 0) + (left !== was.left || down !== was.down ? 14 : 0);
+        if (cost >= least) break;
+        const lead = ASIDE + lift;
+        const chip = { x: left ? x - ASIDE - cw : x + ASIDE, y: down ? y + lead : y - lead - ch, w: cw, h: ch };
+        const leader = { x: left ? x - ASIDE : x, y: down ? y : y - lead, w: ASIDE, h: lead };
+        if (chip.x < 4 || chip.x + cw > w - 4 || chip.y < 4 || chip.y + ch > h - 4) cost += 2 * BLOCKED;
+        for (const o of placed) {
+          if (hits(chip, o.chip, 4)) cost += 3 * BLOCKED;
+          if (hits(chip, o.leader, 2) || hits(leader, o.chip, 2)) cost += BLOCKED;
+          if (hits(leader, o.leader)) cost += 24;
+        }
+        for (const o of pins) {
+          const pin = { x: o.x - 7, y: o.y - 7, w: 14, h: 18 };
+          if (hits(chip, pin)) cost += BLOCKED;
+          else if (hits(leader, pin)) cost += 24;
+        }
+        if (cost < least) {
+          least = cost;
+          best = { chip, leader, left, down, lift };
+        }
+      }
+    }
+  }
+  return { spot: best!, clear: least < BLOCKED };
+}
+
 export function makeGlobe(sites: Site[], { onPick }: { onPick?: (id: string) => void } = {}) {
   // selection lives outside the scene so the page can set it before the
   // scene is built
@@ -51,7 +98,7 @@ export function makeGlobe(sites: Site[], { onPick }: { onPick?: (id: string) => 
     const globe = new THREE.Group();
     scene.add(globe);
 
-    const tex = new THREE.TextureLoader().load("/globe/earth.png");
+    const tex = new THREE.TextureLoader().load("/globe/earth.png", () => wakeUp?.()); // a paused scene needs the redraw
     tex.anisotropy = 8;
     const earth = new THREE.Mesh(
       new THREE.SphereGeometry(R, 160, 80),
@@ -75,7 +122,7 @@ export function makeGlobe(sites: Site[], { onPick }: { onPick?: (id: string) => 
       head.position.y = 0.08;
       g.add(stem, head);
       globe.add(g);
-      return { site: s, group: g, head, label: null as HTMLAnchorElement | null };
+      return { site: s, group: g, head, label: null as HTMLAnchorElement | null, left: false, down: false, lift: 0, show: 0 };
     });
 
     // ---- view state
@@ -175,7 +222,7 @@ export function makeGlobe(sites: Site[], { onPick }: { onPick?: (id: string) => 
       update(f, u) {
         if (!dragging && target) {
           // turn the chosen roll to the front and stay there
-          const k = 1 - Math.exp(-f.dt * 3);
+          const k = f.dt ? 1 - Math.exp(-f.dt * 3) : 1; // reduced motion: straight there
           yaw += dAng(yaw, target.yaw) * k;
           tilt += (target.tilt - tilt) * k;
           vYaw = vTilt = 0;
@@ -204,7 +251,7 @@ export function makeGlobe(sites: Site[], { onPick }: { onPick?: (id: string) => 
         // labels follow their pins and fade as they turn away
         if (!hostEl) return;
         const w = hostEl.clientWidth, h = hostEl.clientHeight;
-        const placed: { x: number; y: number; w: number; h: number }[] = [];
+        const placed: Spot[] = [];
         const items = pins
           .filter((p) => p.label)
           .map((p) => {
@@ -215,7 +262,9 @@ export function makeGlobe(sites: Site[], { onPick }: { onPick?: (id: string) => 
             tmp.project(camera);
             return { p, x: (tmp.x * 0.5 + 0.5) * w, y: (1 - (tmp.y * 0.5 + 0.5)) * h, facingAmt };
           })
-          .sort((a, b) => b.y - a.y); // lowest pin first keeps its spot
+          // the chosen roll picks its spot first, then the lowest pin
+          .sort((a, b) => Number(b.p.site.id === active) - Number(a.p.site.id === active) || b.y - a.y);
+        const heads = items.filter((i) => i.facingAmt > 0.1);
         for (const { p, x, y, facingAmt } of items) {
           const el = p.label!;
           el.classList.toggle("pin--on", p.site.id === active);
@@ -224,26 +273,32 @@ export function makeGlobe(sites: Site[], { onPick }: { onPick?: (id: string) => 
           const vis = Math.min(1, Math.max(0, (facingAmt - 0.22) * 8));
           // a pin past the horizon would float off the limb
           p.group.visible = facingAmt > 0.02;
-          // near the right edge the chip hangs to the left of its pin
           const lw = el.offsetWidth, lh = el.offsetHeight;
-          const left = x + lw + 24 > w;
-          el.classList.toggle("pin--left", left);
-          // lift a chip clear of the ones already placed; its leader stretches
-          const box = { x: left ? x - 12 - lw : x + 12, y: y - 34, w: lw, h: lh };
-          let lift = 0;
+          let fits = false;
           if (vis > 0.01) {
-            for (let k = 0; k < 6; k++) {
-              const hit = placed.find((b) => box.x < b.x + b.w + 4 && b.x < box.x + box.w + 4 && box.y - lift < b.y + b.h + 4 && b.y < box.y - lift + box.h + 4);
-              if (!hit) break;
-              lift = box.y - (hit.y - box.h - 6);
+            const others = heads.filter((i) => i.p !== p);
+            const { spot, clear } = place(x, y, lw, lh, w, h, p, placed, others);
+            // no clear spot: the pin stands without its label
+            fits = clear || p.site.id === active;
+            if (fits) {
+              placed.push(spot);
+              // slide to a new height; a fresh label or a still scene goes straight there
+              const jump = p.show < 0.02 || f.dt === 0 || p.left !== spot.left || p.down !== spot.down;
+              p.lift += (spot.lift - p.lift) * (jump ? 1 : 1 - Math.exp(-f.dt * 10));
+              p.left = spot.left;
+              p.down = spot.down;
             }
-            placed.push({ ...box, y: box.y - lift });
           }
-          el.style.setProperty("--lead", `${12 + lift}px`);
-          el.style.transform = `translate(${x.toFixed(1)}px, ${(y - lift).toFixed(1)}px)`;
-          el.style.opacity = vis.toFixed(2);
-          el.style.visibility = vis > 0.01 ? "visible" : "hidden";
-          el.tabIndex = vis > 0.3 ? 0 : -1;
+          p.show += (Number(fits) - p.show) * (f.dt ? 1 - Math.exp(-f.dt * 12) : 1);
+          const shown = vis * p.show;
+          const lead = ASIDE + p.lift;
+          el.classList.toggle("pin--left", p.left);
+          el.classList.toggle("pin--down", p.down);
+          el.style.setProperty("--lead", `${lead}px`);
+          el.style.transform = `translate(${x.toFixed(1)}px, ${(MARGIN + (p.down ? y + lead : y - lead - lh)).toFixed(1)}px)`;
+          el.style.opacity = shown.toFixed(2);
+          el.style.visibility = shown > 0.01 ? "visible" : "hidden";
+          el.tabIndex = shown > 0.3 ? 0 : -1;
         }
       },
     };
