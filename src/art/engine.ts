@@ -60,7 +60,6 @@ export type PostUniforms = {
   /** CFD: x of the first and last profile point, ground y, tallest point */
   uProfX: { value: THREE.Vector4 };
   uProfG: { value: number };
-  uFlash: { value: number };
   /** 0..1: how far tinted objects (see `tinted()`) have turned colour */
   uTint: { value: number };
 };
@@ -175,7 +174,6 @@ export function mountArt(
     uFar: { value: camera.far },
     uTime: { value: 0 },
     uHover: { value: 0 },
-    uFlash: { value: 0 },
     uTint: { value: 0 },
     tTintLUT: { value: tintLUT },
     uBg: { value: BG_ID[setup.bg] },

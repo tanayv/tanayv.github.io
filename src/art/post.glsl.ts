@@ -77,7 +77,6 @@ uniform float uNear;
 uniform float uFar;
 uniform float uTime;
 uniform float uHover;
-uniform float uFlash;
 uniform int uBg;
 uniform vec4 uBgA;        // per-background knobs
 uniform vec4 uBgB;
@@ -515,7 +514,7 @@ void main() {
   vec3 bg = background(floor(unitF / uBgPix), floor(sizeUnits / uBgPix));
 
   if (px.x < 0.0 || px.y < 0.0 || cell.x >= uGrid.x || cell.y >= uGrid.y) {
-    fragColor = vec4(uFlash > 0.5 ? cInk + cWhite - bg : bg, 1.0);
+    fragColor = vec4(bg, 1.0);
     return;
   }
 
@@ -551,8 +550,7 @@ void main() {
     return;
   }
   if (cover == 0.0) {
-    // A whole-frame flash (camera) washes the paper out.
-    fragColor = vec4(uFlash > 0.5 ? cInk + cWhite - bg : bg, 1.0);
+    fragColor = vec4(bg, 1.0);
     return;
   }
   tone = texelFetch(tCell, ivec2(cell.x, uGrid.y - 1 - cell.y), 0).r;
@@ -610,8 +608,6 @@ void main() {
     paperIn = mix(paperIn, tPaper.rgb, k * smoothstep(0.0, 0.5, cov));
   }
   vec3 col = bitAt(glyph, sub) ? ink : paperIn;
-  // the camera's flash: one hard beat of film negative
-  if (uFlash > 0.5) col = cInk + cWhite - col;
   fragColor = vec4(col, 1.0);
 }
 `;
