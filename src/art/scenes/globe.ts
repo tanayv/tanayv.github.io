@@ -79,7 +79,7 @@ export function makeGlobe(sites: Site[], { onPick }: { onPick?: (id: string) => 
     });
 
     // ---- view state
-    const home = facing(34, 18); // all three rolls in view
+    const home = facing(34, 18); // over the Mediterranean, until a roll is chosen
     let yaw = home.yaw;
     let tilt = 0.5;
     let vYaw = 0;

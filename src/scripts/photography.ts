@@ -1,4 +1,4 @@
-import { ROLLS } from "../data/rolls";
+import { ROLLS, type Frame } from "../data/rolls";
 
 // Photography: photos never appear in the page as <img> or as links to the files.
 // Each frame is fetched as a blob, decoded, and painted into a canvas a few
@@ -151,6 +151,8 @@ function makeViewer() {
     }
     return { w: Math.floor(w), h: Math.floor(h) };
   }
+  /** the 2400px file only where the screen has the pixels to show it */
+  const best = (frame: Frame) => (fit(frame.ar).w * dpr() > 1600 ? frame.full : frame.src);
   function layout() {
     const { r, f } = FLAT[at];
     const frame = ROLLS[r].frames[f];
@@ -182,18 +184,18 @@ function makeViewer() {
     canvas.classList.remove("is-in");
     layout();
 
-    // the thumbnail first if it's already decoded, then the full frame
-    const thumb = cache.get(frame.thumb);
-    if (thumb) {
-      thumb.then((b) => {
+    // whatever the grid already decoded first, then the full frame
+    const early = cache.get(frame.src) ?? cache.get(frame.thumb);
+    if (early) {
+      early.then((b) => {
         if (my !== token || shown) return;
         shown = b;
         layout();
         canvas.classList.add("is-in", "is-soft");
-      });
+      }, () => {});
     }
     try {
-      const b = await bitmap(frame.src);
+      const b = await bitmap(best(frame));
       if (my !== token) return;
       shown = b;
       layout();
@@ -205,7 +207,7 @@ function makeViewer() {
     // warm the neighbours
     for (const d of [1, -1]) {
       const n = ROLLS[r].frames.length;
-      bitmap(ROLLS[r].frames[(f + d + n) % n].src).catch(() => {});
+      bitmap(best(ROLLS[r].frames[(f + d + n) % n])).catch(() => {});
     }
   }
 

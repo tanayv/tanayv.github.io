@@ -4,8 +4,6 @@ import SiteNav from "../components/SiteNav.astro";
 import SiteFoot from "../components/SiteFoot.astro";
 import { ROLLS } from "../data/rolls";
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
 // flags come from flag-icons as raw SVG, inlined so they need no request
 const FLAGS = import.meta.glob<string>("/node_modules/flag-icons/flags/4x3/*.svg", {
   query: "?raw",
@@ -30,21 +28,19 @@ const country = new Intl.DisplayNames(["en"], { type: "region" });
           {
             ROLLS.map((roll, i) => (
               <div class="card__roll" data-roll={roll.id} hidden={i !== 0}>
-                <span class="card__flag" role="img" aria-label={country.of(roll.country.toUpperCase())} set:html={flag(roll.country)} />
-                <h2 class="card__name">{roll.name}</h2>
-                <p class="card__blurb" set:html={roll.blurb} />
+                <div class="card__head">
+                  <span class="card__flag" role="img" aria-label={country.of(roll.country.toUpperCase())} set:html={flag(roll.country)} />
+                  <h2 class="card__name">{roll.name}</h2>
+                </div>
+                {roll.blurb && <p class="card__blurb" set:html={roll.blurb} />}
                 <dl class="card__facts mono">
                   <div>
                     <dt>Film</dt>
                     <dd>{roll.film}</dd>
                   </div>
                   <div>
-                    <dt>Year</dt>
+                    <dt>Date</dt>
                     <dd>{roll.date}</dd>
-                  </div>
-                  <div>
-                    <dt>Frames</dt>
-                    <dd>{pad(roll.frames.length)}</dd>
                   </div>
                 </dl>
               </div>
@@ -182,7 +178,7 @@ const country = new Intl.DisplayNames(["en"], { type: "region" });
 
 <style>
   .page {
-    padding-block: clamp(48px, 10vh, 96px) 80px;
+    padding-block: var(--top) 80px;
   }
   h1 {
     font-family: var(--serif);
@@ -230,12 +226,20 @@ const country = new Intl.DisplayNames(["en"], { type: "region" });
       transform: translateX(calc(var(--dir, 0) * 10px));
     }
   }
-  /* the flag in a hairline frame, so white fields don't melt into the card */
+  .card__head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-family: var(--serif);
+    font-size: 34px;
+    line-height: 1.05;
+  }
+  /* the flag stands on the name's baseline, as tall as its capitals. In a hairline frame, so white fields don't melt into the card */
   .card__flag {
-    display: block;
-    width: 28px;
-    height: 21px;
-    margin-bottom: 20px;
+    flex: none;
+    height: 0.66em;
+    height: 1cap;
+    aspect-ratio: 4 / 3;
     box-shadow: 0 0 0 1px var(--rule);
   }
   .card__flag :global(svg) {
@@ -245,10 +249,9 @@ const country = new Intl.DisplayNames(["en"], { type: "region" });
   }
   .card__name {
     margin: 0;
-    font-family: var(--serif);
     font-weight: 400;
-    font-size: 34px;
-    line-height: 1.05;
+    font-size: inherit;
+    line-height: inherit;
     letter-spacing: -0.015em;
   }
   .card__blurb {
@@ -589,7 +592,7 @@ const country = new Intl.DisplayNames(["en"], { type: "region" });
       border-right: 1px solid var(--rule);
       border-top: 0;
     }
-    .card__name {
+    .card__head {
       font-size: 28px;
     }
   }
