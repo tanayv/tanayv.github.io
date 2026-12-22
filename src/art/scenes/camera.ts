@@ -6,7 +6,7 @@ import { lathe, smooth } from "../geo";
 
 // Photography: a 1970s 35mm SLR — chrome top plate, leatherette body, a fast
 // prime. It idles on a slow turntable; on hover it squares up to you,
-// winds on, and fires (the paper flashes white).
+// winds on, and fires.
 
 export default function build(): SceneSetup {
   const scene = new THREE.Scene();
@@ -115,10 +115,9 @@ export default function build(): SceneSetup {
   glint.rotation.z = 1.9;
   body.add(glint);
 
-  // ---- hover sequence: square up, wind, fire, flash
+  // ---- hover sequence: square up, wind, fire
   let seq = -1; // seconds since the shot started; -1 = idle
   let yaw = -0.55;
-  let flash = 0;
 
   return {
     scene,
@@ -141,18 +140,15 @@ export default function build(): SceneSetup {
       let wind = 0, press = 0;
       if (seq >= 0) {
         seq += f.dt;
-        // wind on 0.15–0.75s, release 0.95s, flash on the press
+        // wind on 0.15–0.75s, release 0.95s
         wind = smooth(0.15, 0.45, seq) * (1 - smooth(0.5, 0.8, seq));
         press = smooth(0.9, 0.98, seq) * (1 - smooth(1.1, 1.25, seq));
-        if (seq > 0.98 && seq < 1.02 && flash < 0.5) flash = 1;
         if (seq > 3.4) seq = f.hovering ? 0 : -1;
       }
       lever.rotation.y = -wind * 1.9;
       release.position.y = BH / 2 + 0.05 - press * 0.04;
       // the focus ring creeps as it hunts
       focus.rotation.y = Math.sin(f.t * 0.6) * 0.25 + (seq >= 0 ? smooth(0, 0.9, seq) * 0.8 : 0);
-      flash = Math.max(0, flash - f.dt * 3.2);
-      u.uFlash.value = flash;
       castShadow(u, f, camera, new THREE.Vector3(0, -0.86, 0.1), 1.55, 0.75);
     },
   };
